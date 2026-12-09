@@ -1,3 +1,4 @@
+
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
 import './App.css'
@@ -15,12 +16,12 @@ import Favourites from './pages/Favourites.jsx'
 import SavedSearches from './pages/SavedSearches.jsx'
 import HowItWorks from './pages/HowItWorks.jsx'
 import Contact from './pages/Contact.jsx'
+import AdminApp from './admin/AdminApp.jsx'
 
-function App() {
-
+function PublicLayout() {
   return (
-    <BrowserRouter>
-     <Header/>
+    <>
+      <Header />
 
       <Routes>
         <Route path="/" element={<Home />} />
@@ -36,9 +37,19 @@ function App() {
         <Route path="/contact" element={<Contact />} />
       </Routes>
 
-     <Footer/>
+      <Footer />
+    </>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/admin/*" element={<AdminApp />} />
+        <Route path="/*" element={<PublicLayout />} />
+      </Routes>
     </BrowserRouter>
-   
   )
 }
 
