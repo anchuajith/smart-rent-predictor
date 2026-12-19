@@ -18,7 +18,7 @@ const startServer = async () => {
         console.log('------------------------------------');
     });
 
-    const shutdown = () => {
+    const shutdown = async () => {
         console.log('\nShutting down server...');
 
         server.close(async () => {
