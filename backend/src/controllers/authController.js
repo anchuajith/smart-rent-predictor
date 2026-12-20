@@ -1,0 +1,190 @@
+
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import User from '../models/User.js';
+
+const generateToken = (user) => {
+    if (!process.env.JWT_SECRET) {
+        throw new Error('JWT_SECRET is not configured.');
+    }
+
+    return jwt.sign(
+        {
+            userId: user._id.toString(),
+            role: user.role
+        },
+        process.env.JWT_SECRET,
+        {
+            expiresIn: process.env.JWT_EXPIRES_IN || '7d'
+        }
+    );
+};
+
+const userResponse = (user) => ({
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    isActive: user.isActive
+});
+
+// Normal user registration
+export const register = async (req, res, next) => {
+    try {
+        const { name, email, password } = req.body;
+
+        if (
+            typeof name !== 'string' ||
+            typeof email !== 'string' ||
+            typeof password !== 'string' ||
+            !name.trim() ||
+            !email.trim() ||
+            !password
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Name, email and password are required.'
+            });
+        }
+
+        if (name.trim().length < 2) {
+            return res.status(400).json({
+                success: false,
+                message: 'Name must contain at least 2 characters.'
+            });
+        }
+
+        if (password.length < 8 || password.length > 128) {
+            return res.status(400).json({
+                success: false,
+                message: 'Password must contain between 8 and 128 characters.'
+            });
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const hashedPassword = await bcrypt.hash(password, 12);
+
+        const user = await User.create({
+            name: name.trim(),
+            email: normalizedEmail,
+            password: hashedPassword,
+            role: 'user'
+        });
+
+        const token = generateToken(user);
+
+        return res.status(201).json({
+            success: true,
+            message: 'Registration successful.',
+            data: {
+                user: userResponse(user),
+                token
+            }
+        });
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: 'An account with this email already exists.'
+            });
+        }
+
+        next(error);
+    }
+};
+
+// Shared login implementation with role verification
+const authenticate = async (req, res, next, expectedRole = null) => {
+    try {
+        const { email, password } = req.body;
+
+        if (
+            typeof email !== 'string' ||
+            typeof password !== 'string' ||
+            !email.trim() ||
+            !password
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Email and password are required.'
+            });
+        }
+
+        const user = await User.findOne({
+            email: email.trim().toLowerCase()
+        }).select('+password');
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                message: 'Invalid email or password.'
+            });
+        }
+
+        const passwordValid = await bcrypt.compare(
+            password,
+            user.password
+        );
+
+        if (!passwordValid) {
+            return res.status(401).json({
+                success: false,
+                message: 'Invalid email or password.'
+            });
+        }
+
+        if (!user.isActive) {
+            return res.status(403).json({
+                success: false,
+                message: 'Your account has been deactivated.'
+            });
+        }
+
+        if (expectedRole && user.role !== expectedRole) {
+            return res.status(403).json({
+                success: false,
+                message: `This account cannot access the ${expectedRole} login.`
+            });
+        }
+
+        const token = generateToken(user);
+
+        return res.status(200).json({
+            success: true,
+            message: 'Login successful.',
+            data: {
+                user: userResponse(user),
+                token
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const login = (req, res, next) =>
+    authenticate(req, res, next);
+
+export const adminLogin = (req, res, next) =>
+    authenticate(req, res, next, 'admin');
+
+export const agentLogin = (req, res, next) =>
+    authenticate(req, res, next, 'agent');
+
+export const userLogin = (req, res, next) =>
+    authenticate(req, res, next, 'user');
+
+// Current authenticated user
+export const getMe = async (req, res, next) => {
+    try {
+        return res.status(200).json({
+            success: true,
+            data: {
+                user: userResponse(req.user)
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
+};
