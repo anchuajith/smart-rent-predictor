@@ -1000,3 +1000,54 @@
         padding: 25px 20px;
     }
 }
+
+/* ADMIN AUTHENTICATION */
+
+.admin-auth-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: #f1f3fa;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.admin-logout-btn {
+    padding: 8px 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    background: #fff;
+    color: #475569;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.admin-logout-btn:hover {
+    border-color: #ef4444;
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.admin-login-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.admin-back-link:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .admin-header-profile {
+        gap: 8px;
+    }
+
+    .admin-logout-btn {
+        padding: 7px 9px;
+    }
+}

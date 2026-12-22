@@ -1,4 +1,3 @@
-
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
@@ -25,11 +24,78 @@ const userResponse = (user) => ({
     name: user.name,
     email: user.email,
     role: user.role,
-    isActive: user.isActive
+    isActive: user.isActive,
+    approvalStatus: user.approvalStatus || 'approved'
 });
 
-// Normal user registration
+// Normal customer registration
 export const register = async (req, res, next) => {
+    try {
+        const { name, email, password } = req.body;
+
+        if (
+            typeof name !== 'string' ||
+            typeof email !== 'string' ||
+            typeof password !== 'string' ||
+            !name.trim() ||
+            !email.trim() ||
+            !password
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Name, email and password are required.'
+            });
+        }
+
+        if (name.trim().length < 2) {
+            return res.status(400).json({
+                success: false,
+                message: 'Name must contain at least 2 characters.'
+            });
+        }
+
+        if (password.length < 8 || password.length > 128) {
+            return res.status(400).json({
+                success: false,
+                message: 'Password must contain between 8 and 128 characters.'
+            });
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+        const hashedPassword = await bcrypt.hash(password, 12);
+
+        const user = await User.create({
+            name: name.trim(),
+            email: normalizedEmail,
+            password: hashedPassword,
+            role: 'user'
+        });
+
+        const token = generateToken(user);
+
+        return res.status(201).json({
+            success: true,
+            message: 'Registration successful.',
+            data: {
+                user: userResponse(user),
+                token
+            }
+        });
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: 'An account with this email already exists.'
+            });
+        }
+
+        next(error);
+    }
+};
+
+// Public agent registration.
+// The role and approval status are always assigned by the backend.
+export const registerAgent = async (req, res, next) => {
     try {
         const { name, email, password } = req.body;
 
@@ -65,21 +131,22 @@ export const register = async (req, res, next) => {
 
         const hashedPassword = await bcrypt.hash(password, 12);
 
-        const user = await User.create({
+        const agent = await User.create({
             name: name.trim(),
             email: normalizedEmail,
             password: hashedPassword,
-            role: 'user'
-        });
 
-        const token = generateToken(user);
+            // Never accept role or approvalStatus from the request.
+            role: 'agent',
+            approvalStatus: 'pending',
+            isActive: false
+        });
 
         return res.status(201).json({
             success: true,
-            message: 'Registration successful.',
+            message: 'Registration successful. Your account is waiting for administrator approval.',
             data: {
-                user: userResponse(user),
-                token
+                user: userResponse(agent)
             }
         });
     } catch (error) {
@@ -134,17 +201,38 @@ const authenticate = async (req, res, next, expectedRole = null) => {
             });
         }
 
-        if (!user.isActive) {
-            return res.status(403).json({
-                success: false,
-                message: 'Your account has been deactivated.'
-            });
-        }
-
         if (expectedRole && user.role !== expectedRole) {
             return res.status(403).json({
                 success: false,
                 message: `This account cannot access the ${expectedRole} login.`
+            });
+        }
+
+        // Agent approval must be checked before issuing a token.
+        if (user.role === 'agent') {
+            const approvalStatus = user.approvalStatus || 'approved';
+
+            if (approvalStatus === 'pending') {
+                return res.status(403).json({
+                    success: false,
+                    status: 'pending',
+                    message: 'Your registration is awaiting administrator approval.'
+                });
+            }
+
+            if (approvalStatus === 'rejected') {
+                return res.status(403).json({
+                    success: false,
+                    status: 'rejected',
+                    message: 'Your agent registration has been rejected. Please contact the administrator.'
+                });
+            }
+        }
+
+        if (!user.isActive) {
+            return res.status(403).json({
+                success: false,
+                message: 'Your account has been deactivated.'
             });
         }
 
