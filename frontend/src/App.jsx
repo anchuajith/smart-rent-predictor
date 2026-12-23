@@ -1,4 +1,3 @@
-
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
 import './App.css'
@@ -16,7 +15,9 @@ import Favourites from './pages/Favourites.jsx'
 import SavedSearches from './pages/SavedSearches.jsx'
 import HowItWorks from './pages/HowItWorks.jsx'
 import Contact from './pages/Contact.jsx'
+
 import AdminApp from './admin/AdminApp.jsx'
+import AgentApp from './agent/pages/AgentApp.jsx'
 
 function PublicLayout() {
   return (
@@ -47,6 +48,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/admin/*" element={<AdminApp />} />
+        <Route path="/agent/*" element={<AgentApp />} />
         <Route path="/*" element={<PublicLayout />} />
       </Routes>
     </BrowserRouter>

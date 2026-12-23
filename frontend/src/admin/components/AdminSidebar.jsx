@@ -1,4 +1,3 @@
-
 import { NavLink, useNavigate } from 'react-router-dom'
 
 const menuItems = [
@@ -7,6 +6,7 @@ const menuItems = [
   { label: 'Categories', path: '/admin/categories', icon: '▤' },
   { label: 'Locations', path: '/admin/locations', icon: '⌖' },
   { label: 'Users', path: '/admin/users', icon: '♙' },
+  { label: 'Agents', path: '/admin/agents', icon: '♧' },
   { label: 'Rent Predictions', path: '/admin/predictions', icon: '⌁' },
   { label: 'Recommendations', path: '/admin/recommendations', icon: '✧' },
   { label: 'Reports', path: '/admin/reports', icon: '▥' },
@@ -17,8 +17,11 @@ export default function AdminSidebar() {
   const navigate = useNavigate()
 
   function logout() {
+    localStorage.removeItem('homeworth_admin_token')
+    localStorage.removeItem('homeworth_admin_user')
     localStorage.removeItem('homeworth_admin_logged_in')
-    navigate('/admin/login')
+
+    navigate('/admin/login', { replace: true })
   }
 
   return (

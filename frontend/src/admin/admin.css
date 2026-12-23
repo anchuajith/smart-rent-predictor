@@ -1051,3 +1051,138 @@
         padding: 7px 9px;
     }
 }
+
+
+/* =====================================================
+   ADMIN AGENT MANAGEMENT
+===================================================== */
+
+.admin-agent-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.admin-agent-summary-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 19px 21px;
+    border: 1px solid #e8eaf0;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.admin-agent-summary-card span {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.admin-agent-summary-card strong {
+    color: #172554;
+    font-size: 25px;
+    line-height: 1;
+}
+
+.admin-agent-summary-card.pending strong {
+    color: #d97706;
+}
+
+.admin-agent-summary-card.approved strong {
+    color: #15803d;
+}
+
+.admin-agents-table {
+    min-width: 760px;
+}
+
+.admin-agents-table td {
+    vertical-align: middle;
+}
+
+.admin-status.pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.admin-status.rejected {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.admin-agent-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.admin-agent-action {
+    min-height: 30px;
+    padding: 6px 11px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.admin-agent-action:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.admin-agent-action.approve {
+    border-color: #bbf7d0;
+    background: #dcfce7;
+    color: #166534;
+}
+
+.admin-agent-action.approve:hover:not(:disabled) {
+    background: #bbf7d0;
+}
+
+.admin-agent-action.reject {
+    border-color: #fecaca;
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.admin-agent-action.reject:hover:not(:disabled) {
+    background: #fecaca;
+}
+
+.admin-agent-updating {
+    color: #64748b;
+    font-size: 10px;
+}
+
+.admin-agent-empty {
+    padding: 35px 20px;
+    color: #64748b;
+    font-size: 13px;
+    text-align: center;
+}
+
+.admin-agent-error {
+    margin-bottom: 15px;
+}
+
+@media (max-width: 700px) {
+    .admin-agent-summary {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .admin-agent-summary-card {
+        padding: 15px 17px;
+    }
+
+    .admin-agent-summary-card strong {
+        font-size: 22px;
+    }
+}

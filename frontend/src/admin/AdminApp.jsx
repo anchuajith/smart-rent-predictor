@@ -1,4 +1,3 @@
-
 import { Routes, Route, Navigate } from 'react-router-dom'
 
 import AdminLayout from './AdminLayout'
@@ -9,10 +8,12 @@ import AdminProperties from './pages/AdminProperties'
 import AdminCategories from './pages/AdminCategories'
 import AdminLocations from './pages/AdminLocations'
 import AdminUsers from './pages/AdminUsers'
+import AdminAgents from './pages/AdminAgents'
 import AdminPredictions from './pages/AdminPredictions'
 import AdminRecommendations from './pages/AdminRecommendations'
 import AdminReports from './pages/AdminReports'
 import AdminSettings from './pages/AdminSettings'
+
 import './admin.css'
 
 export default function AdminApp() {
@@ -26,6 +27,7 @@ export default function AdminApp() {
         <Route path="categories" element={<AdminCategories />} />
         <Route path="locations" element={<AdminLocations />} />
         <Route path="users" element={<AdminUsers />} />
+        <Route path="agents" element={<AdminAgents />} />
         <Route path="predictions" element={<AdminPredictions />} />
         <Route path="recommendations" element={<AdminRecommendations />} />
         <Route path="reports" element={<AdminReports />} />
