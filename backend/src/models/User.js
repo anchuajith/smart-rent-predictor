@@ -1,4 +1,3 @@
-
 import mongoose from 'mongoose';
 
 const userSchema = new mongoose.Schema(
@@ -31,6 +30,14 @@ const userSchema = new mongoose.Schema(
             type: String,
             enum: ['user', 'admin', 'agent'],
             default: 'user'
+        },
+
+        // Agents must be approved by an administrator.
+        // Existing users and admins retain their normal access.
+        approvalStatus: {
+            type: String,
+            enum: ['pending', 'approved', 'rejected'],
+            default: 'approved'
         },
 
         isActive: {

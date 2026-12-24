@@ -1,26 +1,64 @@
-
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import API_BASE_URL from '../../config/api';
 
 export default function AdminLogin() {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
-  const [email, setEmail] = useState('admin@homeworth.com')
-  const [password, setPassword] = useState('admin123')
-  const [error, setError] = useState('')
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(e) {
-    e.preventDefault()
+  async function handleSubmit(e) {
+    e.preventDefault();
 
-    // Frontend demo login only. Replace with backend authentication later.
-    if (
-      email === 'admin@homeworth.com' &&
-      password === 'admin123'
-    ) {
-      localStorage.setItem('homeworth_admin_logged_in', 'true')
-      navigate('/admin')
-    } else {
-      setError('Invalid email or password.')
+    setError('');
+    setLoading(true);
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/auth/admin/login`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || 'Invalid email or password.'
+        );
+      }
+
+      const { user, token } = result.data || {};
+
+      if (!token || !user || user.role !== 'admin') {
+        throw new Error('Invalid administrator authentication response.');
+      }
+
+      localStorage.setItem('homeworth_admin_token', token);
+      localStorage.setItem(
+        'homeworth_admin_user',
+        JSON.stringify(user)
+      );
+
+      navigate('/admin', { replace: true });
+
+    } catch (err) {
+      setError(
+        err.message || 'Unable to connect to the server. Please try again.'
+      );
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -30,6 +68,7 @@ export default function AdminLogin() {
         <div className="admin-login-logo">H</div>
 
         <h1>Welcome Back</h1>
+
         <p className="admin-login-subtitle">
           Sign in to your HomeWorth administration panel.
         </p>
@@ -37,47 +76,56 @@ export default function AdminLogin() {
         <form onSubmit={handleSubmit}>
           <div className="admin-form-group">
             <label>Email Address</label>
+
             <input
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
               placeholder="Enter your email"
+              autoComplete="username"
               required
+              disabled={loading}
             />
           </div>
 
           <div className="admin-form-group">
             <label>Password</label>
+
             <input
               type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
               placeholder="Enter your password"
+              autoComplete="current-password"
               required
+              disabled={loading}
             />
           </div>
 
-          {error && <div className="admin-error">{error}</div>}
+          {error && (
+            <div className="admin-error" role="alert">
+              {error}
+            </div>
+          )}
 
-          <button type="submit" className="admin-primary-btn admin-login-btn">
-            Sign In
+          <button
+            type="submit"
+            className="admin-primary-btn admin-login-btn"
+            disabled={loading}
+          >
+            {loading ? 'Signing In...' : 'Sign In'}
           </button>
         </form>
-
-        <div className="admin-demo-credentials">
-          <strong>Demo credentials</strong>
-          <p>Email: admin@homeworth.com</p>
-          <p>Password: admin123</p>
-        </div>
 
         <button
           type="button"
           className="admin-back-link"
           onClick={() => navigate('/')}
+          disabled={loading}
         >
           ← Back to HomeWorth
         </button>
       </div>
     </div>
-  )
+  );
 }

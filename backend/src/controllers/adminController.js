@@ -1,9 +1,9 @@
-
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import User from '../models/User.js';
 
-// Create an agent account
+// Create an agent account directly through admin.
+// Such accounts are approved because the administrator creates them.
 export const createAgent = async (req, res, next) => {
     try {
         const { name, email, password } = req.body;
@@ -56,6 +56,7 @@ export const createAgent = async (req, res, next) => {
             email: normalizedEmail,
             password: hashedPassword,
             role: 'agent',
+            approvalStatus: 'approved',
             isActive: true,
             createdBy: req.user._id
         });
@@ -69,6 +70,7 @@ export const createAgent = async (req, res, next) => {
                     name: agent.name,
                     email: agent.email,
                     role: agent.role,
+                    approvalStatus: agent.approvalStatus,
                     isActive: agent.isActive,
                     createdAt: agent.createdAt
                 }
@@ -86,13 +88,13 @@ export const createAgent = async (req, res, next) => {
     }
 };
 
-// List all agents
+// List all agents, including pending registrations
 export const getAgents = async (req, res, next) => {
     try {
         const agents = await User.find({
             role: 'agent'
         })
-            .select('name email role isActive createdAt createdBy')
+            .select('name email role approvalStatus isActive createdAt createdBy')
             .populate('createdBy', 'name email')
             .sort({ createdAt: -1 });
 
@@ -100,6 +102,60 @@ export const getAgents = async (req, res, next) => {
             success: true,
             count: agents.length,
             data: { agents }
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// Approve or reject an agent registration
+export const updateAgentApproval = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { approvalStatus } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid agent ID.'
+            });
+        }
+
+        if (!['approved', 'rejected'].includes(approvalStatus)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Approval status must be approved or rejected.'
+            });
+        }
+
+        const agent = await User.findOneAndUpdate(
+            {
+                _id: id,
+                role: 'agent'
+            },
+            {
+                $set: {
+                    approvalStatus,
+                    isActive: approvalStatus === 'approved'
+                }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        ).select('name email role approvalStatus isActive createdAt');
+
+        if (!agent) {
+            return res.status(404).json({
+                success: false,
+                message: 'Agent not found.'
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: `Agent ${approvalStatus} successfully.`,
+            data: { agent }
         });
     } catch (error) {
         next(error);
@@ -129,16 +185,22 @@ export const updateAgentStatus = async (req, res, next) => {
         const agent = await User.findOneAndUpdate(
             {
                 _id: id,
-                role: 'agent'
+                role: 'agent',
+                approvalStatus: 'approved'
             },
-            { $set: { isActive } },
-            { new: true, runValidators: true }
-        ).select('name email role isActive createdAt');
+            {
+                $set: { isActive }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        ).select('name email role approvalStatus isActive createdAt');
 
         if (!agent) {
             return res.status(404).json({
                 success: false,
-                message: 'Agent not found.'
+                message: 'Approved agent not found.'
             });
         }
 
