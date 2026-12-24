@@ -1,3 +1,4 @@
+
 import express from 'express';
 
 import {
@@ -7,10 +8,15 @@ import {
     adminLogin,
     agentLogin,
     userLogin,
-    getMe
+    getMe,
+    updateAgentProfile,
+    changeAgentPassword
 } from '../controllers/authController.js';
 
-import { protect } from '../middleware/authMiddleware.js';
+import {
+    protect,
+    agentOnly
+} from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -28,5 +34,9 @@ router.post('/user/login', userLogin);
 
 // Authenticated user information
 router.get('/me', protect, getMe);
+
+// Agent account management
+router.put('/agent/profile', protect, agentOnly, updateAgentProfile);
+router.put('/agent/password', protect, agentOnly, changeAgentPassword);
 
 export default router;

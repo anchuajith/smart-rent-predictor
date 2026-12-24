@@ -23,7 +23,6 @@ export const protect = async (req, res, next) => {
         }
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
         const user = await User.findById(decoded.userId);
 
         if (!user || !user.isActive) {
@@ -36,8 +35,10 @@ export const protect = async (req, res, next) => {
         req.user = user;
         next();
     } catch (error) {
-        if (error.name === 'JsonWebTokenError' ||
-            error.name === 'TokenExpiredError') {
+        if (
+            error.name === 'JsonWebTokenError' ||
+            error.name === 'TokenExpiredError'
+        ) {
             return res.status(401).json({
                 success: false,
                 message: 'Invalid or expired authentication token.'
@@ -53,6 +54,22 @@ export const adminOnly = (req, res, next) => {
         return res.status(403).json({
             success: false,
             message: 'Administrator access required.'
+        });
+    }
+
+    next();
+};
+
+export const agentOnly = (req, res, next) => {
+    if (
+        !req.user ||
+        req.user.role !== 'agent' ||
+        req.user.approvalStatus !== 'approved' ||
+        !req.user.isActive
+    ) {
+        return res.status(403).json({
+            success: false,
+            message: 'Approved and active agent access is required.'
         });
     }
 
