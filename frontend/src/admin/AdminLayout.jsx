@@ -14,6 +14,7 @@ import API_BASE_URL from '../config/api';
 const pageTitles = {
   '/admin': 'Dashboard',
   '/admin/properties': 'Manage Properties',
+  '/admin/property-approvals': 'Property Submissions',
   '/admin/categories': 'Property Categories',
   '/admin/locations': 'Locations',
   '/admin/users': 'Manage Users',

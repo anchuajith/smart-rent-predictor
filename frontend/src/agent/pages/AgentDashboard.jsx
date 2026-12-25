@@ -8,6 +8,7 @@ export default function AgentDashboard() {
 
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [propertyCounts, setPropertyCounts] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
 
     useEffect(() => {
         let cancelled = false;
@@ -47,6 +48,24 @@ export default function AgentDashboard() {
                         'homeworth_agent_user',
                         JSON.stringify(currentUser)
                     );
+
+                    try {
+                        const propertyResponse = await fetch(`${API_BASE_URL}/properties/agent/mine`, {
+                            headers: { Authorization: `Bearer ${token}` }
+                        });
+                        const propertyResult = await propertyResponse.json();
+                        if (propertyResponse.ok && propertyResult.success && !cancelled) {
+                            const listings = propertyResult.data?.properties || [];
+                            setPropertyCounts({
+                                total: listings.length,
+                                pending: listings.filter(item => item.status === 'pending').length,
+                                approved: listings.filter(item => item.status === 'approved').length,
+                                rejected: listings.filter(item => item.status === 'rejected').length
+                            });
+                        }
+                    } catch (propertyError) {
+                        console.error('Unable to load agent property summary:', propertyError);
+                    }
                 }
             } catch {
                 localStorage.removeItem('homeworth_agent_token');
@@ -97,6 +116,7 @@ export default function AgentDashboard() {
                 </Link>
 
                 <div className="agent-header-actions">
+                    <Link to="/agent/properties" className="agent-header-link">My Properties</Link>
                     <Link
                         to="/agent/profile"
                         className="agent-header-link"
@@ -127,6 +147,13 @@ export default function AgentDashboard() {
                         dashboard.
                     </p>
                 </div>
+
+                <section className="agent-property-summary agent-dashboard-property-summary">
+                    <div className="agent-property-summary-card"><span>Total Listings</span><strong>{propertyCounts.total}</strong></div>
+                    <div className="agent-property-summary-card"><span>Pending Review</span><strong>{propertyCounts.pending}</strong></div>
+                    <div className="agent-property-summary-card"><span>Approved</span><strong>{propertyCounts.approved}</strong></div>
+                    <div className="agent-property-summary-card"><span>Rejected</span><strong>{propertyCounts.rejected}</strong></div>
+                </section>
 
                 <section className="agent-dashboard-overview">
                     <div className="agent-dashboard-card">
@@ -170,12 +197,10 @@ export default function AgentDashboard() {
                         <div className="agent-dashboard-icon">⌂</div>
                         <h2>Your Agent Workspace</h2>
                         <p>
-                            Your account is approved and active. Property
-                            management tools will be available here as the
-                            property module is introduced.
+                            Add rental listings, update property details and track admin approval from your agent workspace.
                         </p>
                         <span className="agent-workspace-label">
-                            Account ready
+                            <Link to="/agent/properties" className="agent-workspace-link">Manage properties →</Link>
                         </span>
                     </div>
                 </section>
@@ -191,6 +216,16 @@ export default function AgentDashboard() {
                     </div>
 
                     <div className="agent-action-grid">
+                        <Link to="/agent/properties" className="agent-action-card">
+                            <span className="agent-action-icon">⌂</span>
+                            <div><h3>My Properties</h3><p>Add listings and monitor approval status.</p></div>
+                            <span className="agent-action-arrow">→</span>
+                        </Link>
+                        <Link to="/agent/properties/new" className="agent-action-card">
+                            <span className="agent-action-icon">＋</span>
+                            <div><h3>Add Property</h3><p>Submit a new rental property for review.</p></div>
+                            <span className="agent-action-arrow">→</span>
+                        </Link>
                         <Link
                             to="/agent/profile"
                             className="agent-action-card"

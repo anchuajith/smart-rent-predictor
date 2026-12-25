@@ -1,12 +1,37 @@
 
 import { Link } from 'react-router-dom'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { properties } from '../data/properties'
 import PropertyCard from '../components/PropertyCard'
+import API_BASE_URL from '../config/api'
 
 function Home() {
   const [location, setLocation] = useState('')
   const [type, setType] = useState('')
+  const [featuredProperties, setFeaturedProperties] = useState(properties)
+
+  useEffect(() => {
+    let cancelled = false
+    async function loadApprovedProperties() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/properties`)
+        const result = await response.json()
+        if (!response.ok || !result.success) return
+        const approved = result.data?.properties || []
+        if (!cancelled) {
+          const existing = new Set(properties.map(property => String(property.id)))
+          setFeaturedProperties([
+            ...approved.filter(property => !existing.has(String(property.id || property._id))),
+            ...properties
+          ])
+        }
+      } catch (error) {
+        console.error('Unable to load approved agent properties:', error)
+      }
+    }
+    loadApprovedProperties()
+    return () => { cancelled = true }
+  }, [])
 
   const searchProperties = () => {
     const params = new URLSearchParams()
@@ -154,7 +179,7 @@ function Home() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
-          {properties.slice(0, 6).map(property => (
+          {featuredProperties.slice(0, 6).map(property => (
             <PropertyCard key={property.id} property={property} />
           ))}
         </div>

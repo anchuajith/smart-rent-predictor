@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 const menuItems = [
   { label: 'Dashboard', path: '/admin', icon: '▦', end: true },
   { label: 'Properties', path: '/admin/properties', icon: '⌂' },
+  { label: 'Property Approvals', path: '/admin/property-approvals', icon: '✓' },
   { label: 'Categories', path: '/admin/categories', icon: '▤' },
   { label: 'Locations', path: '/admin/locations', icon: '⌖' },
   { label: 'Users', path: '/admin/users', icon: '♙' },

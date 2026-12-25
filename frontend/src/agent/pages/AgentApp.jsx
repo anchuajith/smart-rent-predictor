@@ -5,6 +5,7 @@ import AgentRegister from './AgentRegister';
 import AgentLogin from './AgentLogin';
 import AgentDashboard from './AgentDashboard';
 import AgentProfile from './AgentProfile';
+import AgentProperties from './AgentProperties';
 
 import '../agent.css';
 
@@ -15,6 +16,9 @@ export default function AgentApp() {
             <Route path="login" element={<AgentLogin />} />
             <Route path="dashboard" element={<AgentDashboard />} />
             <Route path="profile" element={<AgentProfile />} />
+            <Route path="properties" element={<AgentProperties />} />
+            <Route path="properties/new" element={<AgentProperties />} />
+            <Route path="properties/:id/edit" element={<AgentProperties />} />
 
             <Route
                 path="*"

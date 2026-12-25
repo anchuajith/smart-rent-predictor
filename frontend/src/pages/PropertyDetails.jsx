@@ -1,10 +1,44 @@
 
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { properties } from '../data/properties'
+import API_BASE_URL from '../config/api'
 
 function PropertyDetails() {
   const { id } = useParams()
-  const property = properties.find(p => p.id === Number(id))
+  const [remoteProperty, setRemoteProperty] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [remoteChecked, setRemoteChecked] = useState(false)
+  const staticProperty = properties.find(p => String(p.id) === String(id))
+
+  useEffect(() => {
+    let cancelled = false
+    if (staticProperty) {
+      setRemoteChecked(true)
+      return () => { cancelled = true }
+    }
+    async function loadProperty() {
+      setRemoteProperty(null)
+      setLoading(true)
+      try {
+        const response = await fetch(`${API_BASE_URL}/properties/${id}`)
+        const result = await response.json()
+        if (response.ok && result.success && !cancelled) setRemoteProperty(result.data?.property || null)
+      } catch (error) {
+        console.error('Unable to load property:', error)
+      } finally {
+        if (!cancelled) { setLoading(false); setRemoteChecked(true) }
+      }
+    }
+    loadProperty()
+    return () => { cancelled = true }
+  }, [id, staticProperty])
+
+  const property = staticProperty || remoteProperty
+
+  if (!property && (loading || !remoteChecked)) {
+    return <main className="min-h-screen flex items-center justify-center"><p>Loading property...</p></main>
+  }
 
   if (!property) {
     return (
@@ -46,7 +80,7 @@ function PropertyDetails() {
             <p className="text-gray-500 mt-3">📍 {property.location}</p>
 
             <p className="text-3xl font-bold text-indigo-700 mt-7">
-              ₹{property.price.toLocaleString('en-IN')}
+              ₹{Number(property.price).toLocaleString('en-IN')}
               <span className="text-sm text-gray-400 font-normal"> / month</span>
             </p>
 
@@ -78,7 +112,7 @@ function PropertyDetails() {
 
             <h2 className="text-2xl font-bold mt-8 mb-4">Amenities</h2>
             <div className="flex flex-wrap gap-3">
-              {property.amenities.map(item => (
+              {(property.amenities || []).map(item => (
                 <span key={item} className="bg-indigo-50 text-indigo-700 px-4 py-2 rounded-full text-sm">
                   ✓ {item}
                 </span>
