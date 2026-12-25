@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API_BASE_URL from '../../config/api';
+import '../../components/auth.css';
 
 export default function AdminLogin() {
   const navigate = useNavigate();
@@ -63,9 +64,9 @@ export default function AdminLogin() {
   }
 
   return (
-    <div className="admin-login-page">
-      <div className="admin-login-card">
-        <div className="admin-login-logo">H</div>
+    <div className="admin-login-page hw-auth-page">
+      <div className="admin-login-card hw-auth-card">
+        <div className="hw-auth-brand"><span className="hw-auth-mark">H</span></div>
 
         <h1>Welcome Back</h1>
 

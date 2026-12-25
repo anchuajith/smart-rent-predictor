@@ -18,6 +18,7 @@ import Contact from './pages/Contact.jsx'
 
 import AdminApp from './admin/AdminApp.jsx'
 import AgentApp from './agent/pages/AgentApp.jsx'
+import CustomerApp from './customer/CustomerApp.jsx'
 
 function PublicLayout() {
   return (
@@ -49,6 +50,7 @@ function App() {
       <Routes>
         <Route path="/admin/*" element={<AdminApp />} />
         <Route path="/agent/*" element={<AgentApp />} />
+        <Route path="/customer/*" element={<CustomerApp />} />
         <Route path="/*" element={<PublicLayout />} />
       </Routes>
     </BrowserRouter>

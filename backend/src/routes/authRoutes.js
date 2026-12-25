@@ -1,4 +1,3 @@
-
 import express from 'express';
 
 import {
@@ -10,32 +9,37 @@ import {
     userLogin,
     getMe,
     updateAgentProfile,
-    changeAgentPassword
+    changeAgentPassword,
+    updateUserProfile,
+    changeUserPassword
 } from '../controllers/authController.js';
 
 import {
     protect,
-    agentOnly
+    agentOnly,
+    userOnly
 } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-// Customer registration
+// Public customer and agent registration.
 router.post('/register', register);
-
-// Public agent registration
 router.post('/agent/register', registerAgent);
 
-// Role-specific login
+// Role-specific login.
 router.post('/login', login);
 router.post('/admin/login', adminLogin);
 router.post('/agent/login', agentLogin);
 router.post('/user/login', userLogin);
 
-// Authenticated user information
+// Authenticated account information.
 router.get('/me', protect, getMe);
 
-// Agent account management
+// Customer account management.
+router.put('/user/profile', protect, userOnly, updateUserProfile);
+router.put('/user/password', protect, userOnly, changeUserPassword);
+
+// Agent account management.
 router.put('/agent/profile', protect, agentOnly, updateAgentProfile);
 router.put('/agent/password', protect, agentOnly, changeAgentPassword);
 

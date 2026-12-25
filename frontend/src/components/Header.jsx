@@ -4,8 +4,22 @@ import { Link, NavLink } from 'react-router-dom'
 
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [loginOpen, setLoginOpen] = useState(false)
 
-  const closeMenu = () => setMenuOpen(false)
+  const closeMenu = () => {
+    setMenuOpen(false)
+    setLoginOpen(false)
+  }
+
+  const toggleLogin = () => {
+    setLoginOpen(prev => !prev)
+  }
+
+  const loginItems = [
+    { name: 'User / Customer', path: '/customer/login' },
+    { name: 'Agent', path: '/agent/login' },
+    { name: 'Admin', path: '/admin/login' },
+  ]
 
   const navItems = [
     { name: 'Home', path: '/' },
@@ -22,6 +36,68 @@ function Header() {
         ? 'text-indigo-600'
         : 'text-gray-600 hover:text-indigo-600'
     }`
+
+  const LoginDropdown = ({ mobile = false }) => (
+    <div className={mobile ? 'w-full' : 'relative'}>
+      <button
+        type="button"
+        onClick={toggleLogin}
+        aria-expanded={loginOpen}
+        className={
+          mobile
+            ? 'w-full flex items-center justify-between px-4 py-3 rounded-lg font-medium text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition'
+            : 'flex items-center gap-2 px-5 py-2.5 rounded-full border border-indigo-600 text-indigo-600 font-semibold hover:bg-indigo-50 transition'
+        }
+      >
+        <span>Login</span>
+
+        <svg
+          className={`w-4 h-4 transition-transform ${loginOpen ? 'rotate-180' : ''}`}
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            d="M19 9l-7 7-7-7"
+          />
+        </svg>
+      </button>
+
+      {loginOpen && (
+        <div
+          className={
+            mobile
+              ? 'mt-1 ml-4 border-l-2 border-indigo-100 pl-3 flex flex-col gap-1'
+              : 'absolute right-0 top-full mt-3 w-56 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50'
+          }
+        >
+          {!mobile && (
+            <p className="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
+              Select your account
+            </p>
+          )}
+
+          {loginItems.map(item => (
+            <Link
+              key={item.path}
+              to={item.path}
+              onClick={closeMenu}
+              className={
+                mobile
+                  ? 'px-4 py-3 rounded-lg text-sm font-medium text-gray-600 hover:bg-indigo-50 hover:text-indigo-600 transition'
+                  : 'block px-4 py-3 text-sm font-medium text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition'
+              }
+            >
+              {item.name}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 
   return (
     <header className="bg-white shadow-md sticky top-0 z-50">
@@ -65,17 +141,7 @@ function Header() {
         {/* Desktop Actions */}
         <div className="hidden lg:flex items-center gap-4">
 
-          <NavLink
-            to="/favourites"
-            className={({ isActive }) =>
-              `font-medium transition ${
-                isActive ? 'text-indigo-600' : 'text-gray-600 hover:text-indigo-600'
-              }`
-            }
-          >
-            ♡ Favourites
-          </NavLink>
-
+          {/* Predict Rent - moved before Login */}
           <Link
             to="/predict"
             className="bg-indigo-600 text-white px-6 py-2.5 rounded-full font-semibold hover:bg-indigo-700 transition shadow-md shadow-indigo-100"
@@ -83,12 +149,31 @@ function Header() {
             Predict Rent →
           </Link>
 
+          <NavLink
+            to="/favourites"
+            className={({ isActive }) =>
+              `font-medium transition ${
+                isActive
+                  ? 'text-indigo-600'
+                  : 'text-gray-600 hover:text-indigo-600'
+              }`
+            }
+          >
+            ♡ Favourites
+          </NavLink>
+
+          {/* Login - moved after Predict Rent */}
+          <LoginDropdown />
+
         </div>
 
         {/* Mobile / Tablet Menu Button */}
         <button
           type="button"
-          onClick={() => setMenuOpen(!menuOpen)}
+          onClick={() => {
+            setMenuOpen(!menuOpen)
+            setLoginOpen(false)
+          }}
           className="lg:hidden flex items-center justify-center w-10 h-10 text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg transition"
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={menuOpen}
@@ -134,6 +219,9 @@ function Header() {
             ))}
 
             <div className="border-t border-gray-100 mt-3 pt-3 flex flex-col gap-2">
+
+              {/* Mobile Login Dropdown */}
+              <LoginDropdown mobile />
 
               <NavLink
                 to="/favorites"
