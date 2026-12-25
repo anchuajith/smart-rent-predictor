@@ -1,9 +1,10 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { properties } from '../data/properties'
 import PropertyCard from '../components/PropertyCard'
 import PropertyMap from '../components/PropertyMap'
+import API_BASE_URL from '../config/api'
 
 function Properties() {
   const [searchParams] = useSearchParams()
@@ -16,10 +17,37 @@ function Properties() {
   const [maxPrice, setMaxPrice] = useState('')
   const [sort, setSort] = useState('')
   const [view, setView] = useState('list')
+  const [allProperties, setAllProperties] = useState(properties)
+  const [propertiesLoading, setPropertiesLoading] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+    async function loadAgentListings() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/properties`)
+        const result = await response.json()
+        if (!response.ok || !result.success) return
+        const approved = result.data?.properties || []
+        if (!cancelled) {
+          const knownIds = new Set(properties.map(item => String(item.id)))
+          setAllProperties([
+            ...properties,
+            ...approved.filter(item => !knownIds.has(String(item.id || item._id)))
+          ])
+        }
+      } catch (error) {
+        console.error('Unable to load approved agent properties:', error)
+      } finally {
+        if (!cancelled) setPropertiesLoading(false)
+      }
+    }
+    loadAgentListings()
+    return () => { cancelled = true }
+  }, [])
 
   // Filter properties
   const filtered = useMemo(() => {
-    return properties
+    return allProperties
       .filter(p =>
         p.location.toLowerCase().includes(location.toLowerCase())
       )
@@ -33,12 +61,12 @@ function Properties() {
         if (sort === 'popular') return b.popularity - a.popularity
         return 0
       })
-  }, [location, type, bedrooms, maxPrice, sort])
+  }, [allProperties, location, type, bedrooms, maxPrice, sort])
 
   // Recommendation system
   // Scores properties based on user-selected preferences.
   const recommended = useMemo(() => {
-    return properties
+    return allProperties
       .map(property => {
         let score = 0
 
@@ -72,7 +100,7 @@ function Properties() {
       })
       .sort((a, b) => b.recommendationScore - a.recommendationScore)
       .slice(0, 3)
-  }, [location, type, bedrooms, maxPrice])
+  }, [allProperties, location, type, bedrooms, maxPrice])
 
   const clearFilters = () => {
     setLocation('')
@@ -128,6 +156,7 @@ function Properties() {
               </div>
             ))}
           </div>
+          {propertiesLoading && <p className="text-sm text-gray-400 mt-3">Loading agent listings...</p>}
         </div>
 
         <div className="border-t border-gray-200 pt-10">

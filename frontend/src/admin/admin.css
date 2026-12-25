@@ -1186,3 +1186,29 @@
         font-size: 22px;
     }
 }
+/* Agent property submission review */
+.admin-error-message { margin-bottom: 16px; padding: 11px 14px; border: 1px solid #fecaca; border-radius: 8px; background: #fef2f2; color: #b91c1c; font-size: 12px; }
+.admin-filter-select { min-height: 40px; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; color: #334155; font: inherit; font-size: 12px; }
+.admin-submission-list { display: flex; flex-direction: column; }
+.admin-submission-card { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 22px; padding: 22px 0; border-top: 1px solid #eef0f4; }
+.admin-submission-card:first-child { border-top: 0; }
+.admin-submission-card > img { width: 190px; height: 150px; border-radius: 10px; object-fit: cover; background: #f1f5f9; }
+.admin-submission-title-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+.admin-submission-title-row h3 { margin: 0; color: #172554; font-size: 16px; }
+.admin-status.pending { background: #fff7ed; color: #c2410c; }
+.admin-status.approved { background: #ecfdf5; color: #047857; }
+.admin-status.rejected { background: #fef2f2; color: #b91c1c; }
+.admin-submission-location, .admin-submission-facts, .admin-submission-agent, .admin-submission-date, .admin-submission-description, .admin-submission-amenities, .admin-submission-note { margin: 7px 0; color: #64748b; font-size: 11px; line-height: 1.6; }
+.admin-submission-price { display: block; margin: 8px 0; color: #312e81; font-size: 14px; }
+.admin-submission-note { padding: 8px 10px; border-radius: 6px; background: #fff7ed; color: #9a3412; }
+.admin-review-actions { margin-top: 12px; }
+.admin-review-editor { margin-top: 14px; padding: 14px; border: 1px solid #e2e8f0; border-radius: 9px; background: #f8fafc; }
+.admin-review-editor label { display: block; margin-bottom: 7px; color: #334155; font-size: 11px; font-weight: 650; }
+.admin-review-editor textarea { width: 100%; padding: 10px; border: 1px solid #dbe1ea; border-radius: 7px; font: inherit; font-size: 12px; resize: vertical; }
+.admin-review-editor .admin-action-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.admin-review-editor button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 700px) {
+    .admin-submission-card { grid-template-columns: 1fr; gap: 13px; }
+    .admin-submission-card > img { width: 100%; height: 190px; }
+    .admin-submission-title-row { align-items: flex-start; }
+}

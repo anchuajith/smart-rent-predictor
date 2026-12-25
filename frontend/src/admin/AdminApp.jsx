@@ -5,6 +5,7 @@ import AdminLayout from './AdminLayout'
 import AdminLogin from './pages/AdminLogin'
 import AdminDashboard from './pages/AdminDashboard'
 import AdminProperties from './pages/AdminProperties'
+import AdminPropertyApprovals from './pages/AdminPropertyApprovals'
 import AdminCategories from './pages/AdminCategories'
 import AdminLocations from './pages/AdminLocations'
 import AdminUsers from './pages/AdminUsers'
@@ -24,6 +25,7 @@ export default function AdminApp() {
       <Route element={<AdminLayout />}>
         <Route index element={<AdminDashboard />} />
         <Route path="properties" element={<AdminProperties />} />
+        <Route path="property-approvals" element={<AdminPropertyApprovals />} />
         <Route path="categories" element={<AdminCategories />} />
         <Route path="locations" element={<AdminLocations />} />
         <Route path="users" element={<AdminUsers />} />
