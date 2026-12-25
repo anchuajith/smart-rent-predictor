@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import API_BASE_URL from '../../config/api'
+import '../../components/auth.css'
 
 export default function AgentRegister() {
   const navigate = useNavigate()
@@ -68,9 +69,10 @@ export default function AgentRegister() {
 
   if (submitted) {
     return (
-      <div className="agent-auth-page">
-        <div className="agent-auth-card agent-success-card">
-          <div className="agent-auth-logo">H</div>
+      <div className="agent-auth-page hw-auth-page">
+        <div className="agent-auth-card agent-success-card hw-auth-card">
+          <div className="hw-auth-brand"><span className="hw-auth-mark">H</span>
+          </div>
 
           <div className="agent-success-icon">✓</div>
 
@@ -105,9 +107,9 @@ export default function AgentRegister() {
   }
 
   return (
-    <div className="agent-auth-page">
-      <div className="agent-auth-card">
-        <div className="agent-auth-logo">H</div>
+    <div className="agent-auth-page hw-auth-page">
+      <div className="agent-auth-card hw-auth-card">
+        <div className="hw-auth-brand"><span className="hw-auth-mark">H</span><span className="hw-auth-wordmark">HomeWorth</span></div>
 
         <h1>Agent Registration</h1>
 

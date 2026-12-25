@@ -422,3 +422,140 @@ export const changeAgentPassword = async (req, res, next) => {
         next(error);
     }
 };
+
+
+// Update the authenticated customer's profile.
+export const updateUserProfile = async (req, res, next) => {
+    try {
+        const { name, email } = req.body;
+
+        if (
+            typeof name !== 'string' ||
+            typeof email !== 'string' ||
+            !name.trim() ||
+            !email.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Name and email are required.'
+            });
+        }
+
+        if (name.trim().length < 2 || name.trim().length > 100) {
+            return res.status(400).json({
+                success: false,
+                message: 'Name must contain between 2 and 100 characters.'
+            });
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+        const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+
+        if (normalizedEmail.length > 150 || !emailPattern.test(normalizedEmail)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please enter a valid email address.'
+            });
+        }
+
+        const customer = await User.findById(req.user._id);
+
+        if (!customer || customer.role !== 'user') {
+            return res.status(404).json({
+                success: false,
+                message: 'Customer account not found.'
+            });
+        }
+
+        customer.name = name.trim();
+        customer.email = normalizedEmail;
+        await customer.save();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Profile updated successfully.',
+            data: { user: userResponse(customer) }
+        });
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: 'This email address is already registered.'
+            });
+        }
+        next(error);
+    }
+};
+
+// Change the authenticated customer's password.
+export const changeUserPassword = async (req, res, next) => {
+    try {
+        const { currentPassword, newPassword, confirmPassword } = req.body;
+
+        if (
+            typeof currentPassword !== 'string' ||
+            typeof newPassword !== 'string' ||
+            typeof confirmPassword !== 'string' ||
+            !currentPassword ||
+            !newPassword ||
+            !confirmPassword
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'All password fields are required.'
+            });
+        }
+
+        if (newPassword.length < 8 || newPassword.length > 128) {
+            return res.status(400).json({
+                success: false,
+                message: 'New password must contain between 8 and 128 characters.'
+            });
+        }
+
+        if (newPassword !== confirmPassword) {
+            return res.status(400).json({
+                success: false,
+                message: 'New password and confirmation do not match.'
+            });
+        }
+
+        if (currentPassword === newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: 'New password must be different from the current password.'
+            });
+        }
+
+        const customer = await User.findById(req.user._id).select('+password');
+
+        if (!customer || customer.role !== 'user') {
+            return res.status(404).json({
+                success: false,
+                message: 'Customer account not found.'
+            });
+        }
+
+        const passwordMatches = await bcrypt.compare(
+            currentPassword,
+            customer.password
+        );
+
+        if (!passwordMatches) {
+            return res.status(400).json({
+                success: false,
+                message: 'Current password is incorrect.'
+            });
+        }
+
+        customer.password = await bcrypt.hash(newPassword, 12);
+        await customer.save();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Password changed successfully. Please sign in again.'
+        });
+    } catch (error) {
+        next(error);
+    }
+};

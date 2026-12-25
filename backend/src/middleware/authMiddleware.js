@@ -1,4 +1,3 @@
-
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
@@ -32,6 +31,14 @@ export const protect = async (req, res, next) => {
             });
         }
 
+        // Re-check agent approval on every protected request.
+        if (user.role === 'agent' && user.approvalStatus !== 'approved') {
+            return res.status(403).json({
+                success: false,
+                message: 'Approved agent access is required.'
+            });
+        }
+
         req.user = user;
         next();
     } catch (error) {
@@ -56,7 +63,6 @@ export const adminOnly = (req, res, next) => {
             message: 'Administrator access required.'
         });
     }
-
     next();
 };
 
@@ -72,6 +78,15 @@ export const agentOnly = (req, res, next) => {
             message: 'Approved and active agent access is required.'
         });
     }
+    next();
+};
 
+export const userOnly = (req, res, next) => {
+    if (!req.user || req.user.role !== 'user' || !req.user.isActive) {
+        return res.status(403).json({
+            success: false,
+            message: 'Customer account access is required.'
+        });
+    }
     next();
 };
