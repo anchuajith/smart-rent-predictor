@@ -1,6 +1,8 @@
 
 import express from 'express';
 import cors from 'cors';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
@@ -11,6 +13,8 @@ import notFound from './middleware/notFound.js';
 import errorHandler from './middleware/errorHandler.js';
 
 const app = express();
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
+app.use('/uploads', express.static(path.resolve(currentDir, '../uploads')));
 
 const allowedOrigins = (
     process.env.FRONTEND_URL || 'http://localhost:5173'

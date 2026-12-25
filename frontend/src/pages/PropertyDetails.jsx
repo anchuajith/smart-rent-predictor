@@ -4,11 +4,15 @@ import { Link, useParams } from 'react-router-dom'
 import { properties } from '../data/properties'
 import API_BASE_URL from '../config/api'
 
+const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '')
+const propertyImageUrl = value => !value ? 'https://placehold.co/900x600?text=HomeWorth' : /^https?:\/\//i.test(value) ? value : `${API_ORIGIN}${value.startsWith('/') ? '' : '/'}${value}`
+
 function PropertyDetails() {
   const { id } = useParams()
   const [remoteProperty, setRemoteProperty] = useState(null)
   const [loading, setLoading] = useState(false)
   const [remoteChecked, setRemoteChecked] = useState(false)
+  const [activeImage, setActiveImage] = useState('')
   const staticProperty = properties.find(p => String(p.id) === String(id))
 
   useEffect(() => {
@@ -35,6 +39,8 @@ function PropertyDetails() {
   }, [id, staticProperty])
 
   const property = staticProperty || remoteProperty
+  const propertyImages = property?.images?.length ? property.images : (property?.image ? [property.image] : [])
+  const selectedImage = activeImage && propertyImages.includes(activeImage) ? activeImage : (propertyImages[0] || '')
 
   if (!property && (loading || !remoteChecked)) {
     return <main className="min-h-screen flex items-center justify-center"><p>Loading property...</p></main>
@@ -62,11 +68,10 @@ function PropertyDetails() {
         </Link>
 
         <div className="mt-6 grid md:grid-cols-2 gap-8">
-          <img
-            src={property.image}
-            alt={property.title}
-            className="w-full h-80 md:h-[450px] object-cover rounded-2xl"
-          />
+          <div>
+            <img src={propertyImageUrl(selectedImage)} alt={property.title} className="w-full h-80 md:h-[450px] object-cover rounded-2xl" />
+            {propertyImages.length > 1 && <div className="grid grid-cols-4 gap-3 mt-3">{propertyImages.map((image, index) => <button type="button" key={image} onClick={() => setActiveImage(image)} className={`overflow-hidden rounded-lg border-2 ${selectedImage === image ? 'border-indigo-600' : 'border-transparent'}`}><img src={propertyImageUrl(image)} alt={`${property.title} ${index + 1}`} className="w-full h-20 object-cover" /></button>)}</div>}
+          </div>
 
           <div>
             <span className="text-indigo-600 font-semibold">
@@ -77,7 +82,7 @@ function PropertyDetails() {
               {property.title}
             </h1>
 
-            <p className="text-gray-500 mt-3">📍 {property.location}</p>
+            <p className="text-gray-500 mt-3">📍 {property.location}{property.city ? `, ${property.city}` : ''}{property.district ? `, ${property.district}` : ''}{property.state ? `, ${property.state}` : ''}</p>
 
             <p className="text-3xl font-bold text-indigo-700 mt-7">
               ₹{Number(property.price).toLocaleString('en-IN')}

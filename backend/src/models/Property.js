@@ -4,6 +4,8 @@ const propertySchema = new mongoose.Schema(
     {
         title: { type: String, required: true, trim: true, maxlength: 160 },
         location: { type: String, required: true, trim: true, maxlength: 180 },
+        state: { type: String, default: 'Kerala', trim: true, maxlength: 100 },
+        district: { type: String, default: '', trim: true, maxlength: 100 },
         city: { type: String, required: true, trim: true, maxlength: 100 },
         price: { type: Number, required: true, min: 0 },
         bedrooms: { type: Number, required: true, min: 0 },
@@ -17,6 +19,7 @@ const propertySchema = new mongoose.Schema(
         rating: { type: Number, default: 0, min: 0, max: 5 },
         popularity: { type: Number, default: 0, min: 0, max: 100 },
         image: { type: String, default: '', trim: true, maxlength: 2000 },
+        images: { type: [String], default: [] },
         amenities: { type: [String], default: [] },
         description: { type: String, default: '', trim: true, maxlength: 5000 },
         coordinates: {
