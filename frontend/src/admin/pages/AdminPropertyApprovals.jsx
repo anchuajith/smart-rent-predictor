@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import AdminPageHeader from '../components/AdminPageHeader';
 import API_BASE_URL from '../../config/api';
 
+const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
+const propertyImageUrl = value => !value ? 'https://placehold.co/180x130?text=Home' : /^https?:\/\//i.test(value) ? value : `${API_ORIGIN}${value.startsWith('/') ? '' : '/'}${value}`;
+
 const statusOptions = [
     { value: 'pending', label: 'Pending' },
     { value: 'approved', label: 'Approved' },
@@ -79,10 +82,10 @@ export default function AdminPropertyApprovals() {
                         {filtered.map(property => {
                             const id = String(property.id || property._id);
                             return <article className="admin-submission-card" key={id}>
-                                <img src={property.image || 'https://placehold.co/180x130?text=Home'} alt={property.title} />
+                                <img src={propertyImageUrl(property.image || property.images?.[0])} alt={property.title} />
                                 <div className="admin-submission-details">
                                     <div className="admin-submission-title-row"><h3>{property.title}</h3><span className={`admin-status ${property.status}`}>{property.status}</span></div>
-                                    <p className="admin-submission-location">{property.location}, {property.city}</p>
+                                    <p className="admin-submission-location">{property.location}, {property.city}{property.district ? `, ${property.district}` : ''}{property.state ? `, ${property.state}` : ''}</p>
                                     <div className="admin-submission-facts">{property.type} · {property.bedrooms} beds · {property.bathrooms} baths · {property.area} sq. ft.</div>
                                     <strong className="admin-submission-price">₹{Number(property.price).toLocaleString('en-IN')} / month</strong>
                                     <p className="admin-submission-agent"><b>Submitted by:</b> {property.agent?.name || 'Agent'} ({property.agent?.email || '—'})</p>

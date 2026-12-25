@@ -49,7 +49,7 @@ function Properties() {
   const filtered = useMemo(() => {
     return allProperties
       .filter(p =>
-        p.location.toLowerCase().includes(location.toLowerCase())
+        `${p.location || ''} ${p.city || ''} ${p.district || ''} ${p.state || ''}`.toLowerCase().includes(location.toLowerCase())
       )
       .filter(p => !type || p.type === type)
       .filter(p => !bedrooms || p.bedrooms >= Number(bedrooms))
@@ -71,7 +71,7 @@ function Properties() {
         let score = 0
 
         if (location) {
-          if (property.location.toLowerCase().includes(location.toLowerCase())) {
+          if (`${property.location || ''} ${property.city || ''} ${property.district || ''} ${property.state || ''}`.toLowerCase().includes(location.toLowerCase())) {
             score += 40
           }
         }

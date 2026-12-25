@@ -1,5 +1,9 @@
 
 import { Link } from 'react-router-dom'
+import API_BASE_URL from '../config/api'
+
+const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '')
+const propertyImageUrl = value => !value ? 'https://placehold.co/600x400?text=HomeWorth' : /^https?:\/\//i.test(value) ? value : `${API_ORIGIN}${value.startsWith('/') ? '' : '/'}${value}`
 
 function PropertyCard({ property }) {
   return (
@@ -7,7 +11,7 @@ function PropertyCard({ property }) {
 
       <div className="relative">
         <img
-          src={property.image}
+          src={propertyImageUrl(property.image || property.images?.[0])}
           alt={property.title}
           className="w-full h-56 object-cover"
         />
@@ -41,7 +45,7 @@ function PropertyCard({ property }) {
         </h3>
 
         <p className="text-gray-500 text-sm mb-4">
-          📍 {property.location}
+          📍 {property.location}{property.city ? `, ${property.city}` : ''}{property.district ? `, ${property.district}` : ''}
         </p>
 
         <div className="flex justify-between text-sm text-gray-600 border-b pb-4">

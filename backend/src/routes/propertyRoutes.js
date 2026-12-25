@@ -1,5 +1,6 @@
 import express from 'express';
 import {
+    getPropertyOptions,
     getPublicProperties,
     getPublicProperty,
     getAgentProperties,
@@ -10,13 +11,17 @@ import {
     reviewAgentProperty
 } from '../controllers/propertyController.js';
 import { protect, adminOnly, agentOnly } from '../middleware/authMiddleware.js';
+import uploadPropertyImages from '../middleware/propertyUpload.js';
 
 const router = express.Router();
 
+// Public form options (amenities and state/district/city lists).
+router.get('/options', getPropertyOptions);
+
 // Agent-owned listings. Ownership is always enforced on the server.
 router.get('/agent/mine', protect, agentOnly, getAgentProperties);
-router.post('/agent', protect, agentOnly, createAgentProperty);
-router.put('/agent/:id', protect, agentOnly, updateAgentProperty);
+router.post('/agent', protect, agentOnly, uploadPropertyImages, createAgentProperty);
+router.put('/agent/:id', protect, agentOnly, uploadPropertyImages, updateAgentProperty);
 router.delete('/agent/:id', protect, agentOnly, deleteAgentProperty);
 
 // Admin moderation of agent submissions.

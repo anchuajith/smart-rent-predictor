@@ -81,6 +81,7 @@
     "mpath": "^0.9.0",
     "mquery": "^6.0.1",
     "ms": "^2.1.3",
+    "multer": "^2.5.0",
     "negotiator": "^1.1.0",
     "normalize-path": "^3.0.0",
     "object-assign": "^4.1.1",
