@@ -9,6 +9,7 @@ const roleSettings = {
     links: [
       ['Dashboard', '/customer/dashboard', '▦'],
       ['My Profile', '/customer/profile', '♙'],
+      ['My Enquiries', '/customer/enquiries', '✉'],
       ['Browse Properties', '/properties', '⌂'],
       ['Favourites', '/favourites', '♡'],
       ['Saved Searches', '/saved-searches', '⌕'],
@@ -20,6 +21,7 @@ const roleSettings = {
     links: [
       ['Dashboard', '/agent/dashboard', '▦'],
       ['My Properties', '/agent/properties', '⌂'],
+      ['Customer Enquiries', '/agent/enquiries', '✉'],
       ['Add Property', '/agent/properties/new', '＋'],
       ['My Profile', '/agent/profile', '♙'],
     ],

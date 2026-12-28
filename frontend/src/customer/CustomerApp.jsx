@@ -3,6 +3,7 @@ import CustomerLogin from './pages/CustomerLogin';
 import CustomerRegister from './pages/CustomerRegister';
 import CustomerDashboard from './pages/CustomerDashboard';
 import CustomerProfile from './pages/CustomerProfile';
+import CustomerEnquiries from './pages/CustomerEnquiries';
 import AccountLayout from '../components/AccountLayout';
 import './customer.css';
 
@@ -14,6 +15,7 @@ export default function CustomerApp() {
       <Route element={<AccountLayout role="user" />}>
         <Route path="dashboard" element={<CustomerDashboard />} />
         <Route path="profile" element={<CustomerProfile />} />
+        <Route path="enquiries" element={<CustomerEnquiries />} />
       </Route>
       <Route path="*" element={<Navigate to="/customer/login" replace />} />
     </Routes>
