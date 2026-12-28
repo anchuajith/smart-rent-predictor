@@ -8,6 +8,7 @@ import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import propertyRoutes from './routes/propertyRoutes.js';
+import enquiryRoutes from './routes/enquiryRoutes.js';
 
 import notFound from './middleware/notFound.js';
 import errorHandler from './middleware/errorHandler.js';
@@ -44,6 +45,7 @@ app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/properties', propertyRoutes);
+app.use('/api/enquiries', enquiryRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

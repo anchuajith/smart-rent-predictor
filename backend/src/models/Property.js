@@ -41,6 +41,9 @@ const propertySchema = new mongoose.Schema(
 );
 
 propertySchema.index({ status: 1, active: 1, createdAt: -1 });
+propertySchema.index({ status: 1, active: 1, state: 1, district: 1, city: 1 });
+propertySchema.index({ status: 1, active: 1, price: 1 });
+propertySchema.index({ status: 1, active: 1, bedrooms: 1 });
 
 const Property = mongoose.model('Property', propertySchema);
 export default Property;

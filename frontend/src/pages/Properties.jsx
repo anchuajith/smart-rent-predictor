@@ -1,206 +1,229 @@
-
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams, Link } from 'react-router-dom'
-import { properties } from '../data/properties'
+import { useSearchParams } from 'react-router-dom'
+import { properties as sampleProperties } from '../data/properties'
 import PropertyCard from '../components/PropertyCard'
 import PropertyMap from '../components/PropertyMap'
 import API_BASE_URL from '../config/api'
 
-function Properties() {
-  const [searchParams] = useSearchParams()
+const PAGE_SIZE = 9
+const inputClass = 'w-full border border-gray-200 rounded-lg p-3 bg-white outline-none focus:ring-2 focus:ring-indigo-500'
 
-  const [location, setLocation] = useState(
-    searchParams.get('location') || ''
-  )
+function Properties() {
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const [location, setLocation] = useState(searchParams.get('location') || '')
+  const [state, setState] = useState(searchParams.get('state') || '')
+  const [district, setDistrict] = useState(searchParams.get('district') || '')
+  const [city, setCity] = useState(searchParams.get('city') || '')
   const [type, setType] = useState(searchParams.get('type') || '')
-  const [bedrooms, setBedrooms] = useState('')
-  const [maxPrice, setMaxPrice] = useState('')
-  const [sort, setSort] = useState('')
+  const [bedrooms, setBedrooms] = useState(searchParams.get('bedrooms') || '')
+  const [minPrice, setMinPrice] = useState(searchParams.get('minPrice') || '')
+  const [maxPrice, setMaxPrice] = useState(searchParams.get('maxPrice') || '')
+  const [amenity, setAmenity] = useState(searchParams.get('amenity') || '')
+  const [sort, setSort] = useState(searchParams.get('sort') || 'newest')
   const [view, setView] = useState('list')
-  const [allProperties, setAllProperties] = useState(properties)
+  const [allProperties, setAllProperties] = useState([])
   const [propertiesLoading, setPropertiesLoading] = useState(true)
+  const [sourceMode, setSourceMode] = useState('loading')
+  const [currentPage, setCurrentPage] = useState(Math.max(1, Number(searchParams.get('page')) || 1))
+  const [pagination, setPagination] = useState({ total: 0, pages: 0 })
+  const [locationOptions, setLocationOptions] = useState({ states: {} })
+  const [amenityOptions, setAmenityOptions] = useState([])
+  const [filterError, setFilterError] = useState('')
+
+  const districts = state ? Object.keys(locationOptions.states?.[state]?.districts || {}) : []
+  const cities = state && district ? (locationOptions.states?.[state]?.districts?.[district] || []) : []
 
   useEffect(() => {
     let cancelled = false
-    async function loadAgentListings() {
+    fetch(`${API_BASE_URL}/properties/options`)
+      .then(response => response.json())
+      .then(result => {
+        if (!cancelled && result.success) {
+          setLocationOptions(result.data?.locations || { states: {} })
+          setAmenityOptions(result.data?.amenities || [])
+        }
+      })
+      .catch(error => console.error('Unable to load property filter options:', error))
+    return () => { cancelled = true }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    const params = new URLSearchParams()
+    const filters = { location, state, district, city, type, bedrooms, minPrice, maxPrice, amenity, sort }
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== '' && value !== null && value !== undefined) params.set(key, value)
+    })
+    params.set('page', String(currentPage))
+    params.set('limit', String(view === 'map' ? 1000 : PAGE_SIZE))
+
+    const query = params.toString()
+    if (minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice)) {
+      setFilterError('Minimum rent cannot exceed maximum rent.')
+      setPropertiesLoading(false)
+      return () => { cancelled = true }
+    }
+    setPropertiesLoading(true)
+    setFilterError('')
+
+    async function loadProperties() {
       try {
-        const response = await fetch(`${API_BASE_URL}/properties`)
+        const response = await fetch(`${API_BASE_URL}/properties?${query}`)
         const result = await response.json()
-        if (!response.ok || !result.success) return
-        const approved = result.data?.properties || []
+        if (!response.ok || !result.success) throw new Error(result.message || 'Unable to load properties.')
+
         if (!cancelled) {
-          const knownIds = new Set(properties.map(item => String(item.id)))
-          setAllProperties([
-            ...properties,
-            ...approved.filter(item => !knownIds.has(String(item.id || item._id)))
-          ])
+          const found = Array.isArray(result.data?.properties) ? result.data.properties : []
+          setAllProperties(found)
+          setPagination(result.data?.pagination || { total: found.length, pages: 1 })
+          setSourceMode('live')
+          setSearchParams(params, { replace: true })
         }
       } catch (error) {
         console.error('Unable to load approved agent properties:', error)
+        if (!cancelled) {
+          // Keep demo data available only when the live API cannot be reached.
+          const matches = sampleProperties.filter(property => {
+            const text = `${property.location || ''} ${property.city || ''} ${property.district || ''} ${property.state || ''}`.toLowerCase()
+            return (!location || text.includes(location.toLowerCase())) &&
+              (!state || property.state === state) &&
+              (!district || property.district === district) &&
+              (!city || property.city === city) &&
+              (!type || property.type === type) &&
+              (!bedrooms || Number(property.bedrooms) >= Number(bedrooms)) &&
+              (!minPrice || Number(property.price) >= Number(minPrice)) &&
+              (!maxPrice || Number(property.price) <= Number(maxPrice)) &&
+              (!amenity || (property.amenities || []).includes(amenity))
+          }).sort((a, b) => {
+            if (sort === 'low') return Number(a.price || 0) - Number(b.price || 0)
+            if (sort === 'high') return Number(b.price || 0) - Number(a.price || 0)
+            if (sort === 'rating') return Number(b.rating || 0) - Number(a.rating || 0)
+            if (sort === 'popular') return Number(b.popularity || 0) - Number(a.popularity || 0)
+            return new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+          })
+          setAllProperties(matches.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE))
+          setPagination({ total: matches.length, pages: Math.ceil(matches.length / PAGE_SIZE) })
+          setSourceMode('demo')
+          setFilterError('Live property search is unavailable. Showing matching sample properties instead.')
+        }
       } finally {
         if (!cancelled) setPropertiesLoading(false)
       }
     }
-    loadAgentListings()
+
+    loadProperties()
     return () => { cancelled = true }
-  }, [])
+  }, [location, state, district, city, type, bedrooms, minPrice, maxPrice, amenity, sort, currentPage, view, setSearchParams])
 
-  // Filter properties
-  const filtered = useMemo(() => {
-    return allProperties
-      .filter(p =>
-        `${p.location || ''} ${p.city || ''} ${p.district || ''} ${p.state || ''}`.toLowerCase().includes(location.toLowerCase())
-      )
-      .filter(p => !type || p.type === type)
-      .filter(p => !bedrooms || p.bedrooms >= Number(bedrooms))
-      .filter(p => !maxPrice || p.price <= Number(maxPrice))
-      .sort((a, b) => {
-        if (sort === 'low') return a.price - b.price
-        if (sort === 'high') return b.price - a.price
-        if (sort === 'rating') return b.rating - a.rating
-        if (sort === 'popular') return b.popularity - a.popularity
-        return 0
-      })
-  }, [allProperties, location, type, bedrooms, maxPrice, sort])
+  const recommended = useMemo(() => allProperties
+    .map(property => {
+      let score = Number(property.rating || 0) * 2 + Number(property.popularity || 0) / 10
+      if (location && `${property.location || ''} ${property.city || ''} ${property.district || ''} ${property.state || ''}`.toLowerCase().includes(location.toLowerCase())) score += 40
+      if (type && property.type === type) score += 20
+      if (bedrooms && Number(property.bedrooms || 0) >= Number(bedrooms)) score += 15
+      if (maxPrice && Number(property.price || 0) <= Number(maxPrice)) score += 20
+      return { ...property, recommendationScore: score }
+    })
+    .sort((a, b) => b.recommendationScore - a.recommendationScore)
+    .slice(0, 3), [allProperties, location, type, bedrooms, maxPrice])
 
-  // Recommendation system
-  // Scores properties based on user-selected preferences.
-  const recommended = useMemo(() => {
-    return allProperties
-      .map(property => {
-        let score = 0
+  const totalPages = Math.max(1, pagination.pages || 1)
 
-        if (location) {
-          if (`${property.location || ''} ${property.city || ''} ${property.district || ''} ${property.state || ''}`.toLowerCase().includes(location.toLowerCase())) {
-            score += 40
-          }
-        }
-
-        if (type && property.type === type) {
-          score += 20
-        }
-
-        if (bedrooms) {
-          if (property.bedrooms >= Number(bedrooms)) {
-            score += 15
-          }
-        }
-
-        if (maxPrice) {
-          if (property.price <= Number(maxPrice)) {
-            score += 20
-          }
-        }
-
-        // Rating and popularity provide a baseline ranking.
-        score += property.rating * 2
-        score += property.popularity / 10
-
-        return { ...property, recommendationScore: score }
-      })
-      .sort((a, b) => b.recommendationScore - a.recommendationScore)
-      .slice(0, 3)
-  }, [allProperties, location, type, bedrooms, maxPrice])
+  const resetPage = setter => value => {
+    setter(value)
+    setCurrentPage(1)
+  }
 
   const clearFilters = () => {
     setLocation('')
+    setState('')
+    setDistrict('')
+    setCity('')
     setType('')
     setBedrooms('')
+    setMinPrice('')
     setMaxPrice('')
-    setSort('')
+    setAmenity('')
+    setSort('newest')
+    setCurrentPage(1)
   }
 
   return (
     <main className="bg-gray-50 min-h-screen">
-
-      {/* Page heading */}
       <section className="bg-indigo-950 text-white py-14 px-6">
         <div className="max-w-7xl mx-auto">
-          <h1 className="text-3xl md:text-5xl font-bold">
-            Explore Rental Properties
-          </h1>
-
-          <p className="text-indigo-200 mt-4">
-            Find a property that matches your lifestyle and budget.
-          </p>
+          <h1 className="text-3xl md:text-5xl font-bold">Explore Rental Properties</h1>
+          <p className="text-indigo-200 mt-4">Find a property that matches your lifestyle and budget.</p>
         </div>
       </section>
 
       <section className="max-w-7xl mx-auto px-6 py-12">
-
-        {/* Recommended properties */}
-        <div className="mb-12">
-          <div className="mb-6">
-            <span className="text-indigo-600 text-sm font-semibold uppercase tracking-wider">
-              Smart Recommendations
-            </span>
-
-            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mt-2">
-              Recommended for You
-            </h2>
-
-            <p className="text-gray-500 mt-2">
-              Properties ranked according to your selected preferences,
-              ratings and popularity.
-            </p>
+        {sourceMode === 'demo' && (
+          <div role="status" className="mb-8 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
+            {filterError || 'Live property listings are temporarily unavailable. You are viewing sample properties for demonstration.'}
           </div>
+        )}
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {recommended.map(property => (
-              <div key={property.id} className="relative">
-                <span className="absolute z-10 top-3 left-3 bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow">
-                  Recommended
-                </span>
-
-                <PropertyCard property={property} />
-              </div>
-            ))}
+        {recommended.length > 0 && (
+          <div className="mb-12">
+            <div className="mb-6">
+              <span className="text-indigo-600 text-sm font-semibold uppercase tracking-wider">Smart Recommendations</span>
+              <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mt-2">Recommended for You</h2>
+              <p className="text-gray-500 mt-2">Properties ranked according to your selected preferences, ratings and popularity.</p>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {recommended.map(property => (
+                <div key={property._id || property.id} className="relative">
+                  <span className="absolute z-10 top-3 left-3 bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow">Recommended</span>
+                  <PropertyCard property={property} />
+                </div>
+              ))}
+            </div>
           </div>
-          {propertiesLoading && <p className="text-sm text-gray-400 mt-3">Loading agent listings...</p>}
-        </div>
+        )}
 
         <div className="border-t border-gray-200 pt-10">
-
           <div className="grid lg:grid-cols-4 gap-8">
-
-            {/* Filters */}
             <aside className="bg-white p-6 rounded-2xl shadow-sm h-fit">
               <div className="flex justify-between items-center mb-6">
                 <h2 className="text-xl font-bold">Filters</h2>
-
-                <button
-                  onClick={clearFilters}
-                  className="text-sm text-indigo-600 hover:text-indigo-800"
-                >
-                  Clear All
-                </button>
+                <button type="button" onClick={clearFilters} className="text-sm text-indigo-600 hover:text-indigo-800">Clear All</button>
               </div>
 
               <div className="space-y-5">
-
                 <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Location
-                  </label>
-
-                  <input
-                    value={location}
-                    onChange={e => setLocation(e.target.value)}
-                    placeholder="Search location"
-                    className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
+                  <label htmlFor="property-location-filter" className="block text-sm font-medium mb-2">Keyword / Locality</label>
+                  <input id="property-location-filter" value={location} onChange={event => resetPage(setLocation)(event.target.value)} placeholder="Search location" className={inputClass} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Property Type
-                  </label>
+                  <label htmlFor="property-state-filter" className="block text-sm font-medium mb-2">State</label>
+                  <select id="property-state-filter" value={state} onChange={event => { setState(event.target.value); setDistrict(''); setCity(''); setCurrentPage(1) }} className={inputClass}>
+                    <option value="">All States</option>
+                    {Object.keys(locationOptions.states || {}).sort().map(item => <option key={item} value={item}>{item}</option>)}
+                  </select>
+                </div>
 
-                  <select
-                    value={type}
-                    onChange={e => setType(e.target.value)}
-                    className="w-full border rounded-lg p-3"
-                  >
+                <div>
+                  <label htmlFor="property-district-filter" className="block text-sm font-medium mb-2">District</label>
+                  <select id="property-district-filter" value={district} disabled={!state} onChange={event => { setDistrict(event.target.value); setCity(''); setCurrentPage(1) }} className={inputClass}>
+                    <option value="">All Districts</option>
+                    {districts.sort().map(item => <option key={item} value={item}>{item}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="property-city-filter" className="block text-sm font-medium mb-2">City</label>
+                  <select id="property-city-filter" value={city} disabled={!district} onChange={event => resetPage(setCity)(event.target.value)} className={inputClass}>
+                    <option value="">All Cities</option>
+                    {cities.sort().map(item => <option key={item} value={item}>{item}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="property-type-filter" className="block text-sm font-medium mb-2">Property Type</label>
+                  <select id="property-type-filter" value={type} onChange={event => resetPage(setType)(event.target.value)} className={inputClass}>
                     <option value="">All Types</option>
                     <option value="Apartment">Apartment</option>
                     <option value="Villa">Villa</option>
@@ -210,137 +233,83 @@ function Properties() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Minimum Bedrooms
-                  </label>
-
-                  <select
-                    value={bedrooms}
-                    onChange={e => setBedrooms(e.target.value)}
-                    className="w-full border rounded-lg p-3"
-                  >
+                  <label htmlFor="property-bedroom-filter" className="block text-sm font-medium mb-2">Minimum Bedrooms</label>
+                  <select id="property-bedroom-filter" value={bedrooms} onChange={event => resetPage(setBedrooms)(event.target.value)} className={inputClass}>
                     <option value="">Any</option>
-                    <option value="1">1+</option>
-                    <option value="2">2+</option>
-                    <option value="3">3+</option>
-                    <option value="4">4+</option>
+                    {[1, 2, 3, 4, 5].map(number => <option key={number} value={number}>{number}+</option>)}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Maximum Monthly Rent
-                  </label>
-
-                  <select
-                    value={maxPrice}
-                    onChange={e => setMaxPrice(e.target.value)}
-                    className="w-full border rounded-lg p-3"
-                  >
-                    <option value="">Any Price</option>
-                    <option value="10000">₹10,000</option>
-                    <option value="15000">₹15,000</option>
-                    <option value="20000">₹20,000</option>
-                    <option value="30000">₹30,000</option>
-                  </select>
+                  <label className="block text-sm font-medium mb-2">Monthly Rent Range (₹)</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input type="number" min="0" value={minPrice} onChange={event => resetPage(setMinPrice)(event.target.value)} placeholder="Min rent" aria-label="Minimum monthly rent" className={inputClass} />
+                    <input type="number" min="0" value={maxPrice} onChange={event => resetPage(setMaxPrice)(event.target.value)} placeholder="Max rent" aria-label="Maximum monthly rent" className={inputClass} />
+                  </div>
+                  {minPrice && maxPrice && Number(minPrice) > Number(maxPrice) && <p className="text-xs text-red-600 mt-2">Minimum rent cannot exceed maximum rent.</p>}
                 </div>
 
+                <div>
+                  <label htmlFor="property-amenity-filter" className="block text-sm font-medium mb-2">Amenities</label>
+                  <select id="property-amenity-filter" value={amenity} onChange={event => resetPage(setAmenity)(event.target.value)} className={inputClass}>
+                    <option value="">Any Amenity</option>
+                    {amenityOptions.map(item => <option key={item} value={item}>{item}</option>)}
+                  </select>
+                </div>
               </div>
             </aside>
 
-            {/* Listings */}
             <div className="lg:col-span-3">
-
               <div className="flex flex-col md:flex-row justify-between gap-4 mb-7">
-
                 <div>
-                  <h2 className="text-xl font-bold text-gray-900">
-                    Available Properties
-                  </h2>
-
-                  <p className="text-gray-500 text-sm mt-1">
-                    {filtered.length} properties found
-                  </p>
+                  <h2 className="text-xl font-bold text-gray-900">Available Properties</h2>
+                  <p className="text-gray-500 text-sm mt-1">{propertiesLoading ? 'Loading properties...' : `${pagination.total} properties found`}</p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
-
-                  {/* View switch */}
                   <div className="flex bg-white border rounded-lg p-1">
-                    <button
-                      onClick={() => setView('list')}
-                      className={`px-4 py-2 rounded-md text-sm font-medium transition ${
-                        view === 'list'
-                          ? 'bg-indigo-600 text-white'
-                          : 'text-gray-600 hover:bg-gray-100'
-                      }`}
-                    >
-                      ☷ List
-                    </button>
-
-                    <button
-                      onClick={() => setView('map')}
-                      className={`px-4 py-2 rounded-md text-sm font-medium transition ${
-                        view === 'map'
-                          ? 'bg-indigo-600 text-white'
-                          : 'text-gray-600 hover:bg-gray-100'
-                      }`}
-                    >
-                      📍 Map
-                    </button>
+                    <button type="button" onClick={() => { setView('list'); setCurrentPage(1) }} className={`px-4 py-2 rounded-md text-sm font-medium transition ${view === 'list' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>☷ List</button>
+                    <button type="button" onClick={() => { setView('map'); setCurrentPage(1) }} className={`px-4 py-2 rounded-md text-sm font-medium transition ${view === 'map' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>📍 Map</button>
                   </div>
 
-                  <select
-                    value={sort}
-                    onChange={e => setSort(e.target.value)}
-                    className="border rounded-lg px-4 py-2 bg-white"
-                  >
-                    <option value="">Sort By</option>
+                  <select aria-label="Sort properties" value={sort} onChange={event => resetPage(setSort)(event.target.value)} className="border rounded-lg px-4 py-2 bg-white">
+                    <option value="newest">Newest First</option>
                     <option value="low">Price: Low to High</option>
                     <option value="high">Price: High to Low</option>
                     <option value="rating">Top Rated</option>
                     <option value="popular">Most Popular</option>
                   </select>
-
                 </div>
               </div>
 
-              {filtered.length > 0 ? (
+              {propertiesLoading ? (
+                <div className="bg-white rounded-2xl p-12 text-center text-gray-500">Loading approved properties...</div>
+              ) : allProperties.length > 0 ? (
+                <>
+                  {view === 'list' ? (
+                    <div className="grid sm:grid-cols-2 gap-6">
+                      {allProperties.map(property => <PropertyCard key={property._id || property.id} property={property} />)}
+                    </div>
+                  ) : <PropertyMap properties={allProperties} />}
 
-                view === 'list' ? (
-                  <div className="grid sm:grid-cols-2 gap-6">
-                    {filtered.map(property => (
-                      <PropertyCard
-                        key={property.id}
-                        property={property}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <PropertyMap properties={filtered} />
-                )
-
+                  {view === 'list' && totalPages > 1 && (
+                    <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+                      <button type="button" onClick={() => setCurrentPage(page => Math.max(1, page - 1))} disabled={currentPage === 1} className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+                      {Array.from({ length: totalPages }, (_, index) => index + 1).map(page => (
+                        <button type="button" key={page} onClick={() => setCurrentPage(page)} aria-current={currentPage === page ? 'page' : undefined} className={`min-w-10 rounded-lg px-3 py-2 text-sm font-semibold ${currentPage === page ? 'bg-indigo-600 text-white' : 'border border-gray-200 bg-white text-gray-700 hover:bg-indigo-50'}`}>{page}</button>
+                      ))}
+                      <button type="button" onClick={() => setCurrentPage(page => Math.min(totalPages, page + 1))} disabled={currentPage === totalPages} className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40">Next</button>
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className="bg-white rounded-2xl p-12 text-center">
                   <div className="text-5xl mb-4">🏠</div>
-
-                  <h3 className="text-xl font-bold">
-                    No Properties Found
-                  </h3>
-
-                  <p className="text-gray-500 mt-2">
-                    Try changing your search filters.
-                  </p>
-
-                  <button
-                    onClick={clearFilters}
-                    className="mt-5 bg-indigo-600 text-white px-6 py-2 rounded-lg"
-                  >
-                    Reset Filters
-                  </button>
+                  <h3 className="text-xl font-bold">No Properties Found</h3>
+                  <p className="text-gray-500 mt-2">Try changing your search filters.</p>
+                  <button type="button" onClick={clearFilters} className="mt-5 bg-indigo-600 text-white px-6 py-2 rounded-lg">Reset Filters</button>
                 </div>
               )}
-
             </div>
           </div>
         </div>
