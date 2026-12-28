@@ -12,7 +12,7 @@ node_modules/
 frontend/dist/
 backend/dist/
 backend/build/
-
+backend/uploads/
 # Logs
 *.log
 npm-debug.log*

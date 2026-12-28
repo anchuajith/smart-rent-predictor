@@ -67,10 +67,85 @@ export const getPropertyOptions = async (_req, res) => res.status(200).json({
     data: { amenities: propertyAmenities, locations: propertyLocations, propertyTypes: allowedTypes }
 });
 
-export const getPublicProperties = async (_req, res, next) => {
+function escapeRegex(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export const getPublicProperties = async (req, res, next) => {
     try {
-        const properties = await Property.find({ status: 'approved', active: true }).sort({ createdAt: -1 }).lean();
-        return res.status(200).json({ success: true, count: properties.length, data: { properties: properties.map(serializeProperty) } });
+        const filter = { status: 'approved', active: true };
+        const exactFields = ['state', 'district', 'city', 'type'];
+
+        for (const field of exactFields) {
+            const value = typeof req.query[field] === 'string' ? req.query[field].trim() : '';
+            if (value) filter[field] = new RegExp(`^${escapeRegex(value)}$`, 'i');
+        }
+
+        const location = typeof req.query.location === 'string' ? req.query.location.trim() : '';
+        if (location) {
+            const expression = new RegExp(escapeRegex(location), 'i');
+            filter.$or = [
+                { location: expression },
+                { city: expression },
+                { district: expression },
+                { state: expression }
+            ];
+        }
+
+        const minPrice = req.query.minPrice === undefined || req.query.minPrice === '' ? null : Number(req.query.minPrice);
+        const maxPrice = req.query.maxPrice === undefined || req.query.maxPrice === '' ? null : Number(req.query.maxPrice);
+        const bedrooms = req.query.bedrooms === undefined || req.query.bedrooms === '' ? null : Number(req.query.bedrooms);
+
+        if (minPrice !== null || maxPrice !== null) {
+            if ((minPrice !== null && (!Number.isFinite(minPrice) || minPrice < 0)) ||
+                (maxPrice !== null && (!Number.isFinite(maxPrice) || maxPrice < 0))) {
+                return res.status(400).json({ success: false, message: 'Rent range must contain valid non-negative amounts.' });
+            }
+            filter.price = {};
+            if (minPrice !== null) filter.price.$gte = minPrice;
+            if (maxPrice !== null) filter.price.$lte = maxPrice;
+            if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+                return res.status(400).json({ success: false, message: 'Minimum rent cannot exceed maximum rent.' });
+            }
+        }
+
+        if (bedrooms !== null) {
+            if (!Number.isInteger(bedrooms) || bedrooms < 0) {
+                return res.status(400).json({ success: false, message: 'Minimum bedrooms must be a valid non-negative number.' });
+            }
+            filter.bedrooms = { $gte: bedrooms };
+        }
+
+        const amenity = typeof req.query.amenity === 'string' ? req.query.amenity.trim() : '';
+        if (amenity) filter.amenities = amenity;
+
+        const sortOptions = {
+            newest: { createdAt: -1 },
+            low: { price: 1, createdAt: -1 },
+            high: { price: -1, createdAt: -1 },
+            rating: { rating: -1, createdAt: -1 },
+            popular: { popularity: -1, createdAt: -1 }
+        };
+        const sort = sortOptions[req.query.sort] ? req.query.sort : 'newest';
+        const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+        const requestedLimit = Number.parseInt(req.query.limit, 10) || 9;
+        const limit = Math.min(1000, Math.max(1, requestedLimit));
+        const skip = (page - 1) * limit;
+
+        const [properties, total] = await Promise.all([
+            Property.find(filter).sort(sortOptions[sort]).skip(skip).limit(limit).lean(),
+            Property.countDocuments(filter)
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            count: properties.length,
+            data: {
+                properties: properties.map(serializeProperty),
+                pagination: { total, page, limit, pages: Math.ceil(total / limit) },
+                filters: { sort }
+            }
+        });
     } catch (error) { next(error); }
 };
 
