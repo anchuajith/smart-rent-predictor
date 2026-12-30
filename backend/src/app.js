@@ -9,6 +9,7 @@ import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import propertyRoutes from './routes/propertyRoutes.js';
 import enquiryRoutes from './routes/enquiryRoutes.js';
+import savedSearchRoutes from './routes/savedSearchRoutes.js';
 
 import notFound from './middleware/notFound.js';
 import errorHandler from './middleware/errorHandler.js';
@@ -46,6 +47,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/properties', propertyRoutes);
 app.use('/api/enquiries', enquiryRoutes);
+app.use('/api/saved-searches', savedSearchRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

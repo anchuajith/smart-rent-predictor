@@ -12,7 +12,7 @@ const roleSettings = {
       ['My Enquiries', '/customer/enquiries', '✉'],
       ['Browse Properties', '/properties', '⌂'],
       ['Favourites', '/favourites', '♡'],
-      ['Saved Searches', '/saved-searches', '⌕'],
+      ['Saved Searches', '/customer/saved-searches', '⌕'],
       ['Predict Rent', '/predict', '₹'],
     ],
   },
