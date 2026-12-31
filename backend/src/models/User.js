@@ -40,6 +40,11 @@ const userSchema = new mongoose.Schema(
             default: 'approved'
         },
 
+        emailAlertsEnabled: {
+            type: Boolean,
+            default: true
+        },
+
         isActive: {
             type: Boolean,
             default: true

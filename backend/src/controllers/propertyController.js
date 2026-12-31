@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Property from '../models/Property.js';
 import { propertyAmenities, propertyLocations } from '../config/propertyOptions.js';
+import { notifyCustomersAboutApprovedProperty } from '../services/propertyAlertService.js';
 
 const allowedTypes = ['Apartment', 'Villa', 'Independent House', 'Studio'];
 
@@ -225,8 +226,30 @@ export const reviewAgentProperty = async (req, res, next) => {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid property ID.' });
         if (!['approved', 'rejected'].includes(status)) return res.status(400).json({ success: false, message: 'Status must be approved or rejected.' });
         if (typeof reviewNote !== 'string' || reviewNote.length > 1000) return res.status(400).json({ success: false, message: 'Review note must be 1000 characters or fewer.' });
+        const previous = await Property.findById(req.params.id).select('status');
+        if (!previous) return res.status(404).json({ success: false, message: 'Property not found.' });
+
         const property = await Property.findByIdAndUpdate(req.params.id, { $set: { status, reviewNote: reviewNote.trim(), reviewedBy: req.user._id, reviewedAt: new Date(), active: status === 'approved' } }, { new: true, runValidators: true }).populate('agent', 'name email').populate('reviewedBy', 'name');
         if (!property) return res.status(404).json({ success: false, message: 'Property not found.' });
-        return res.status(200).json({ success: true, message: `Property ${status} successfully.`, data: { property: serializeProperty(property) } });
+
+        let alertSummary = null;
+        if (status === 'approved' && previous.status !== 'approved') {
+            try {
+                alertSummary = await notifyCustomersAboutApprovedProperty(property);
+            } catch (alertError) {
+                // Approval must remain successful even if notification processing has a problem.
+                console.error('Property approved, but customer alerts could not be processed:', alertError);
+                alertSummary = { error: 'Property approved, but alert processing failed. Check backend logs.' };
+            }
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: `Property ${status} successfully.`,
+            data: {
+                property: serializeProperty(property),
+                alerts: alertSummary
+            }
+        });
     } catch (error) { next(error); }
 };

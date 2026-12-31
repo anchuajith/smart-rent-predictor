@@ -13,6 +13,7 @@ const roleSettings = {
       ['Browse Properties', '/properties', '⌂'],
       ['Favourites', '/favourites', '♡'],
       ['Saved Searches', '/customer/saved-searches', '⌕'],
+      ['Property Alerts', '/customer/notifications', '♢'],
       ['Predict Rent', '/predict', '₹'],
     ],
   },

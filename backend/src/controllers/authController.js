@@ -25,6 +25,7 @@ const userResponse = (user) => ({
     email: user.email,
     role: user.role,
     isActive: user.isActive,
+    emailAlertsEnabled: user.emailAlertsEnabled !== false,
     approvalStatus: user.approvalStatus || 'approved'
 });
 
