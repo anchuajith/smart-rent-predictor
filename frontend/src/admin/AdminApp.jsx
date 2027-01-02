@@ -14,6 +14,7 @@ import AdminPredictions from './pages/AdminPredictions'
 import AdminRecommendations from './pages/AdminRecommendations'
 import AdminReports from './pages/AdminReports'
 import AdminSettings from './pages/AdminSettings'
+import AdminPages from './pages/AdminPages'
 
 import './admin.css'
 
@@ -33,6 +34,10 @@ export default function AdminApp() {
         <Route path="predictions" element={<AdminPredictions />} />
         <Route path="recommendations" element={<AdminRecommendations />} />
         <Route path="reports" element={<AdminReports />} />
+
+        {/* Public Website CMS */}
+        <Route path="pages" element={<AdminPages />} />
+
         <Route path="settings" element={<AdminSettings />} />
       </Route>
 

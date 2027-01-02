@@ -1,48 +1,9 @@
-
+import { useCallback, useEffect, useState } from 'react'
 import AdminPageHeader from '../components/AdminPageHeader'
-
-const predictions = [
-  { id: 1, user: 'Arun Kumar', location: 'Kakkanad', type: 'Apartment', rent: 18500, date: '05 Dec 2026' },
-  { id: 2, user: 'Meera Nair', location: 'Edappally', type: 'Villa', rent: 27000, date: '04 Dec 2026' },
-  { id: 3, user: 'Rahul Das', location: 'Vyttila', type: 'Apartment', rent: 12500, date: '03 Dec 2026' },
-]
-
+import API_BASE_URL from '../../config/api'
 export default function AdminPredictions() {
-  return (
-    <>
-      <AdminPageHeader
-        title="Rent Predictions"
-        description="Review sample rent prediction activity."
-      />
-
-      <div className="admin-panel">
-        <div className="admin-table-wrapper">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Location</th>
-                <th>Property Type</th>
-                <th>Estimated Rent</th>
-                <th>Date</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {predictions.map(item => (
-                <tr key={item.id}>
-                  <td>{item.user}</td>
-                  <td>{item.location}</td>
-                  <td>{item.type}</td>
-                  <td>₹{item.rent.toLocaleString('en-IN')}</td>
-                  <td>{item.date}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="admin-demo-note">Sample activity only. Actual prediction records will come from your prediction API or database.</p>
-      </div>
-    </>
-  )
+  const [items, setItems] = useState([]); const [loading, setLoading] = useState(true); const [error, setError] = useState('')
+  const load = useCallback(async () => { setLoading(true); setError(''); try { const response = await fetch(`${API_BASE_URL}/predictions/admin`, { headers: { Authorization: `Bearer ${localStorage.getItem('homeworth_admin_token')}` } }); const data = await response.json(); if (!response.ok || !data.success) throw new Error(data.message || 'Unable to load predictions.'); setItems(data.data?.predictions || []) } catch (e) { setError(e.message) } finally { setLoading(false) } }, [])
+  useEffect(() => { load() }, [load])
+  return <><AdminPageHeader title="Rent Predictions" description="Recorded rent estimates calculated from approved comparable listings." action={<button className="admin-secondary-btn" onClick={load} disabled={loading}>Refresh</button>} />{error && <div className="admin-error">{error}</div>}<div className="admin-panel"><div className="admin-table-wrapper"><table className="admin-table"><thead><tr><th>Customer</th><th>Location</th><th>Type</th><th>Area</th><th>Estimated Rent</th><th>Comparables</th><th>Date</th></tr></thead><tbody>{items.map(p => <tr key={p._id}><td>{p.customer?.name || 'Guest'}</td><td>{p.location}</td><td>{p.propertyType}</td><td>{Number(p.area).toLocaleString('en-IN')} sq.ft.</td><td>₹{Number(p.estimatedRent).toLocaleString('en-IN')}</td><td>{p.comparableCount}</td><td>{new Date(p.createdAt).toLocaleDateString('en-IN')}</td></tr>)}{loading && <tr><td colSpan="7">Loading predictions…</td></tr>}{!loading && !items.length && <tr><td colSpan="7" className="admin-empty">No rent predictions recorded yet.</td></tr>}</tbody></table></div></div></>
 }

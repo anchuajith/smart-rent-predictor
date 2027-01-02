@@ -11,6 +11,7 @@ const menuItems = [
   { label: 'Rent Predictions', path: '/admin/predictions', icon: '⌁' },
   { label: 'Recommendations', path: '/admin/recommendations', icon: '✧' },
   { label: 'Reports', path: '/admin/reports', icon: '▥' },
+  { label: 'Public Pages', path: '/admin/pages', icon: '▧' },
   { label: 'Settings', path: '/admin/settings', icon: '⚙' },
 ]
 
