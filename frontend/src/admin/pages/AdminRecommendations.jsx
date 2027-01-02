@@ -1,48 +1,9 @@
-
+import { useCallback, useEffect, useState } from 'react'
 import AdminPageHeader from '../components/AdminPageHeader'
-
-const recommendations = [
-  { id: 1, title: 'Premium Family Villa', location: 'Edappally', views: 128, score: 98 },
-  { id: 2, title: 'Modern Luxury Apartment', location: 'Kakkanad', views: 114, score: 95 },
-  { id: 3, title: 'Spacious Family Home', location: 'Thrippunithura', views: 92, score: 93 },
-]
-
+import API_BASE_URL from '../../config/api'
 export default function AdminRecommendations() {
-  return (
-    <>
-      <AdminPageHeader
-        title="Recommendation Analytics"
-        description="Review sample property recommendation performance."
-      />
-
-      <div className="admin-panel">
-        <div className="admin-table-wrapper">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Property</th>
-                <th>Location</th>
-                <th>Views</th>
-                <th>Recommendation Score</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {recommendations.map(item => (
-                <tr key={item.id}>
-                  <td>{item.title}</td>
-                  <td>{item.location}</td>
-                  <td>{item.views}</td>
-                  <td>
-                    <span className="admin-score">{item.score}/100</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="admin-demo-note">Illustrative analytics only. Real recommendation analytics require tracked user activity.</p>
-      </div>
-    </>
-  )
+  const [items, setItems] = useState([]); const [loading, setLoading] = useState(true); const [error, setError] = useState('')
+  const load = useCallback(async () => { setLoading(true); setError(''); try { const response = await fetch(`${API_BASE_URL}/properties?sort=popular&limit=100`); const data = await response.json(); if (!response.ok || !data.success) throw new Error(data.message || 'Unable to load recommendation candidates.'); setItems(data.data?.properties || []) } catch (e) { setError(e.message) } finally { setLoading(false) } }, [])
+  useEffect(() => { load() }, [load])
+  return <><AdminPageHeader title="Recommendation Candidates" description="Approved listings ranked using their stored popularity and rating values. This is not view-tracking analytics." action={<button className="admin-secondary-btn" onClick={load} disabled={loading}>Refresh</button>} />{error && <div className="admin-error">{error}</div>}<div className="admin-panel"><div className="admin-table-wrapper"><table className="admin-table"><thead><tr><th>Property</th><th>Location</th><th>Monthly Rent</th><th>Rating</th><th>Popularity</th></tr></thead><tbody>{items.map(p => <tr key={p._id || p.id}><td>{p.title}</td><td>{p.location}, {p.city}</td><td>₹{Number(p.price).toLocaleString('en-IN')}</td><td>{Number(p.rating || 0).toFixed(1)}/5</td><td>{Number(p.popularity || 0)}/100</td></tr>)}{loading && <tr><td colSpan="5">Loading approved properties…</td></tr>}{!loading && !items.length && <tr><td colSpan="5" className="admin-empty">No approved properties available yet.</td></tr>}</tbody></table></div></div></>
 }

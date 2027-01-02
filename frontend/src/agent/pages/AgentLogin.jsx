@@ -1,5 +1,7 @@
+
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
 import API_BASE_URL from '../../config/api'
 import '../../components/auth.css'
 
@@ -8,6 +10,7 @@ export default function AgentLogin() {
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -62,7 +65,9 @@ export default function AgentLogin() {
   return (
     <div className="agent-auth-page hw-auth-page">
       <div className="agent-auth-card hw-auth-card">
-        <div className="hw-auth-brand"><span className="hw-auth-mark">H</span></div>
+        <div className="hw-auth-brand">
+          <span className="hw-auth-mark">H</span>
+        </div>
 
         <h1>Agent Login</h1>
 
@@ -86,15 +91,28 @@ export default function AgentLogin() {
 
           <div className="agent-form-group">
             <label htmlFor="agent-login-password">Password</label>
-            <input
-              id="agent-login-password"
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              autoComplete="current-password"
-              required
-            />
+
+            <div className="auth-password-wrapper">
+              <input
+                id="agent-login-password"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                autoComplete="current-password"
+                required
+              />
+
+              <button
+                type="button"
+                className="auth-password-toggle"
+                onClick={() => setShowPassword(value => !value)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+              </button>
+            </div>
           </div>
 
           {error && <div className="agent-error">{error}</div>}

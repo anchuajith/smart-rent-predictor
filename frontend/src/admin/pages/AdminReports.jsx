@@ -1,58 +1,9 @@
-
-import { useMemo } from 'react'
+import { useEffect, useState } from 'react'
 import AdminPageHeader from '../components/AdminPageHeader'
-import { getProperties } from '../utils/propertyStorage'
-
+import API_BASE_URL from '../../config/api'
 export default function AdminReports() {
-  const properties = useMemo(() => getProperties(), [])
-
-  const active = properties.filter(p => p.active !== false).length
-  const inactive = properties.length - active
-
-  const averageRent = properties.length
-    ? Math.round(
-        properties.reduce((sum, p) => sum + Number(p.price || 0), 0) /
-        properties.length
-      )
-    : 0
-
-  const reports = [
-    ['Total Properties', 'All property listings', properties.length],
-    ['Active Properties', 'Currently active listings', active],
-    ['Inactive Properties', 'Deactivated listings', inactive],
-    ['Average Monthly Rent', 'Average rent across all listings', `₹${averageRent.toLocaleString('en-IN')}`],
-  ]
-
-  return (
-    <>
-      <AdminPageHeader
-        title="Reports"
-        description="A summary of your current property listings."
-      />
-
-      <div className="admin-panel">
-        <div className="admin-table-wrapper">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Report</th>
-                <th>Description</th>
-                <th>Value</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {reports.map(([title, description, value]) => (
-                <tr key={title}>
-                  <td>{title}</td>
-                  <td>{description}</td>
-                  <td><strong>{value}</strong></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </>
-  )
+  const [stats, setStats] = useState(null); const [error, setError] = useState('')
+  useEffect(() => { fetch(`${API_BASE_URL}/admin/dashboard`, { headers: { Authorization: `Bearer ${localStorage.getItem('homeworth_admin_token')}` } }).then(async r => { const d = await r.json(); if (!r.ok || !d.success) throw new Error(d.message || 'Unable to load reports.'); setStats(d.data.stats) }).catch(e => setError(e.message)) }, [])
+  const rows = stats ? [['Customer Accounts','Registered customer accounts',stats.users],['Agent Accounts','Registered agent accounts',stats.agents],['All Properties','All submitted property listings',stats.properties],['Pending Approvals','Properties awaiting review',stats.pendingProperties],['Customer Enquiries','Enquiries submitted',stats.enquiries],['Saved Searches','Customer saved searches',stats.savedSearches],['Recorded Rent Predictions','Estimates generated',stats.predictions],['Average Approved Rent','Average rent of active approved listings',`₹${Number(stats.averageRent).toLocaleString('en-IN')}`]] : []
+  return <><AdminPageHeader title="Reports" description="Live summary calculated from HomeWorth database records." />{error && <div className="admin-error">{error}</div>}<div className="admin-panel"><div className="admin-table-wrapper"><table className="admin-table"><thead><tr><th>Report</th><th>Description</th><th>Value</th></tr></thead><tbody>{rows.map(([title,description,value]) => <tr key={title}><td>{title}</td><td>{description}</td><td><strong>{value}</strong></td></tr>)}{!stats && !error && <tr><td colSpan="3">Loading reports…</td></tr>}</tbody></table></div></div></>
 }
